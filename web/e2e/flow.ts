@@ -20,6 +20,10 @@ const arg = (name: string, fallback: string) => {
 const BASE = arg("base", "http://localhost:3102").replace(/\/+$/, "");
 const CHAIN = arg("chain", "local") as "local" | "qie";
 const HEADED = process.argv.includes("--headed");
+if (/\/\/127\.0\.0\.1[:/]/.test(BASE))
+  console.warn(
+    "note: `next dev` blocks its dev resources for 127.0.0.1 unless next.config allowedDevOrigins lists it; use localhost",
+  );
 const OUT = path.resolve(__dirname, "out");
 mkdirSync(OUT, { recursive: true });
 
@@ -94,22 +98,38 @@ async function newPage(browser: Browser, wallet?: TestWallet) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   if (wallet) await installWallet(context, wallet);
   const page = await context.newPage();
+  page.setDefaultNavigationTimeout(120_000); // `next dev` compiles each route on its first visit
   page.on("pageerror", (e) => console.log(`  [page error] ${e.message}`));
   return page;
 }
 
-/** Connects the test wallet: an in-page "Connect wallet" prompt if there is one, else the top-bar "Connect". */
-async function connect(page: Page) {
+/** Makes sure the test wallet is connected on this page: waits out "Waiting for wallet…", then uses an in-page
+ *  "Connect wallet" prompt or the top-bar "Connect", then the "Fides Test Wallet" picker button. */
+async function connect(page: Page, address: string) {
+  const chip = page.getByText(`${address.slice(0, 6)}…${address.slice(-4)}`.toLowerCase()).first();
   const prompt = page.getByRole("button", { name: "Connect wallet", exact: true }).first();
   const topBar = page.getByRole("button", { name: "Connect", exact: true }).first();
   const picker = page.getByRole("button", { name: "Fides Test Wallet" }).first();
+  const waiting = page.getByText(/Waiting for wallet|Waiting…|Connecting…/).first();
   await page.waitForLoadState("load");
-  await sleep(1_500); // hydration + silent reconnect
-  if (await prompt.isVisible()) await prompt.click();
-  else if (await topBar.isVisible()) await topBar.click();
-  else return; // already connected (silent reconnect)
-  await picker.click();
-  await until("the wallet to connect", async () => !(await prompt.isVisible()));
+  let quiet = 0;
+  await until(
+    "the wallet to connect",
+    async () => {
+      if (await chip.isVisible()) return true;
+      for (const button of [picker, prompt, topBar]) {
+        if (await button.isVisible()) {
+          await button.click();
+          quiet = 0;
+          return false;
+        }
+      }
+      // No chip on this page, nothing to click and no spinner for ~2 s: connected.
+      quiet = (await waiting.isVisible()) ? 0 : quiet + 1;
+      return quiet >= 4;
+    },
+    90_000,
+  );
 }
 
 /** Runs the transaction dialog: Confirm (once per step) until Done shows, then closes it. */
@@ -146,19 +166,32 @@ async function main() {
   const handle = local ? "tunde.qie" : sellerWallet.address;
   console.log(`base ${BASE}, chain ${CHAIN}, seller ${sellerWallet.address}, buyer ${buyerWallet.address}`);
 
+  // Compile every route once so the first visit in the flow isn't a cold `next dev` build.
+  const routes = [
+    "/dashboard",
+    "/dashboard/setup",
+    "/dashboard/bond",
+    "/dashboard/listings",
+    `/s/${handle}`,
+    "/pay/1",
+    "/o/1",
+  ];
+  await Promise.all(routes.map((r) => fetch(BASE + r).catch(() => undefined)));
+
   const browser = await chromium.launch({ headless: !HEADED });
   try {
     // 1. Seller: connect → setup → deposit → create the listing.
     console.log("1. seller bonds and lists");
     const s = await newPage(browser, sellerWallet);
     await s.goto(`${BASE}/dashboard`);
-    await connect(s);
+    await connect(s, sellerWallet.address);
     await snap(s, "seller-dashboard");
     await s.goto(`${BASE}/dashboard/setup`);
     await snap(s, "seller-setup");
 
     const before = await seller(sellerWallet.address);
     await s.goto(`${BASE}/dashboard/bond`);
+    await connect(s, sellerWallet.address);
     await s.getByLabel("Deposit amount").fill(BOND);
     await s.getByRole("button", { name: "Deposit", exact: true }).click();
     await confirmTx(s, "deposit");
@@ -175,6 +208,7 @@ async function main() {
 
     const title = `Test sneakers ${Date.now().toString(36).slice(-4)}`;
     await s.goto(`${BASE}/dashboard/listings`);
+    await connect(s, sellerWallet.address);
     await s.getByRole("button", { name: "New listing" }).first().click();
     await s.getByLabel("Title").fill(title);
     await s.getByLabel("Price (QUSDC)").fill(String(PRICE));
@@ -204,7 +238,7 @@ async function main() {
         .first()
         .click();
       await b.waitForURL(/\/pay\/\d+/);
-      await connect(b);
+      await connect(b, buyerWallet.address);
       const approve = b.getByRole("button", { name: "Approve QUSDC" });
       const pay = b.getByRole("button", { name: /^Pay / });
       const createCode = b.getByRole("button", { name: "Create delivery code" });
@@ -237,6 +271,7 @@ async function main() {
     };
 
     const first = await buy(1);
+    await connect(b, buyerWallet.address);
     await b.getByRole("button", { name: "Show delivery code" }).click();
     const codeText = await until("the delivery code", async () =>
       (await b.getByTestId("delivery-code").innerText()).trim(),
@@ -299,6 +334,7 @@ async function main() {
     const bondBefore = BigInt((await seller(sellerWallet.address)).bond6);
     const buyerBefore = await balance6(buyerWallet.address);
     await b.goto(`${BASE}/o/${second}`);
+    await connect(b, buyerWallet.address);
     const claim = b.getByRole("button", { name: /^Claim / });
     await until(
       "the Claim button",
