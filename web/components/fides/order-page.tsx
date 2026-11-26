@@ -274,6 +274,12 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
   };
 
   const delivered = order.status === "delivered" || state === "done";
+  const seller = sellerLabel(order.sellerName, order.seller);
+  const facts = (
+    <>
+      Order #{order.id} · {order.title} · <Amount value6={order.amount6} /> · seller {seller}
+    </>
+  );
 
   return (
     <section aria-labelledby="rider-title" className="grid gap-4 rounded-2xl border-2 border-foreground p-5 sm:p-6">
@@ -281,30 +287,39 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
         Hand over the item only after this shows Delivered.
       </h2>
 
-      {delivered ? (
+      {delivered && (state === "done" || matches) ? (
         <p
           role="status"
           className="flex items-center gap-3 rounded-xl bg-green px-4 py-4 text-lg text-white"
         >
           <Check aria-hidden="true" strokeWidth={2.5} className="size-6 shrink-0" />
           <span>
-            Delivered. <Amount value6={order.amount6} className="[&_span]:text-white" /> of bond unlocked. Hand it over.
+            Delivered: order #{order.id}, {order.title}, seller {seller}.{" "}
+            <Amount value6={order.amount6} className="[&_span]:text-white" /> of bond unlocked. Hand it over.
           </span>
+        </p>
+      ) : delivered ? (
+        <p role="alert" className="flex items-center gap-3 rounded-xl bg-destructive/10 px-4 py-4 text-destructive">
+          <X aria-hidden="true" strokeWidth={2.5} className="size-6 shrink-0" />
+          Order #{order.id}, {order.title}, was already delivered, and this code doesn&apos;t match it. Don&apos;t hand
+          anything over.
         </p>
       ) : order.status !== "open" ? (
         <p role="alert" className="flex items-center gap-3 rounded-xl bg-destructive/10 px-4 py-4 text-destructive">
           <X aria-hidden="true" strokeWidth={2.5} className="size-6 shrink-0" />
-          This order was {order.status}. Don&apos;t hand over the item.
+          Order #{order.id}, {order.title}, was {order.status}. Don&apos;t hand over the item.
         </p>
       ) : !code || !matches ? (
         <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-4 text-destructive">
-          This code doesn&apos;t match order #{order.id}. Ask the buyer to show their delivery QR again.
+          This code doesn&apos;t match order #{order.id} ({order.title}). Ask the buyer to show their delivery QR
+          again.
         </p>
       ) : (
         <>
-          <p className="text-muted-foreground">
-            Order #{order.id} · {order.title} · <Amount value6={order.amount6} />
-          </p>
+          <div className="rounded-xl border border-border bg-muted px-4 py-3">
+            <p className="text-sm text-muted-foreground">Check this is the delivery you&apos;re holding:</p>
+            <p className="mt-1 text-lg leading-snug text-balance">{facts}</p>
+          </div>
           <button
             type="button"
             onClick={() => void confirm()}
