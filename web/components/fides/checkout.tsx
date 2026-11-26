@@ -12,7 +12,7 @@ import { actions, ensureAllowance, signCodeMessage } from "@/lib/chain/write";
 import { deriveCode, hashCode, newSalt } from "@/lib/code";
 import { duration, qie, qusdc, qusdcText } from "@/lib/format";
 import type { Address, Hex, ListingView } from "@/lib/types";
-import { useBalances } from "@/lib/use-api";
+import { useBalances, usePoll } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import { QIE_WALLET_URL, getWallet, useWallet, walletActions } from "@/lib/wallet";
 
@@ -64,6 +64,28 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
   const approved = !!balances && BigInt(balances.allowance6) >= price;
   const checking = onQie && !balances;
   const codeReady = !!code && code.address === wallet.address;
+
+  // S1: short of QUSDC but holding QIE → offer a QIEDEX swap for exactly the shortfall. Any quote error
+  // (503 swap_unavailable off mainnet, 422 no_liquidity) falls back to the plain QIEDEX link.
+  const shortfall = onQie && balances && !funds ? price - BigInt(balances.qusdc6) : null;
+  const quote = usePoll<{ qieWei: string; maxQieWei: string }>(
+    shortfall && BigInt(balances!.qieWei) > 0n ? `/api/v1/quote/qie?amount6=${shortfall}` : null,
+  ).data;
+  const canSwap = !!quote && !!balances && BigInt(balances.qieWei) > BigInt(quote.maxQieWei);
+
+  const swap = () => {
+    if (!shortfall || !quote) return;
+    tx.start({
+      title: "Swap QIE for QUSDC",
+      summary: [
+        `Buys exactly ${qusdcText(shortfall)} on QIEDEX`,
+        `Spends about ${qie(quote.qieWei)} ${CHAIN.native.symbol}, at most ${qie(quote.maxQieWei)}`,
+        `Any ${CHAIN.native.symbol} the swap doesn't need comes back to you`,
+      ],
+      run: () => actions.swapQieForQusdc(shortfall, BigInt(quote.maxQieWei)),
+      onDone: reload,
+    });
+  };
 
   const createCode = async () => {
     setSigning(true);
@@ -186,10 +208,23 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
       ) : funds ? undefined : (
         <>
           You have <span className={mono}>{qusdc(balances!.qusdc6)}</span> QUSDC.
+          {quote && (
+            <span className="block">
+              Swap ≈ <span className={mono}>{qie(quote.qieWei)}</span> {CHAIN.native.symbol} (max{" "}
+              <span className={mono}>{qie(quote.maxQieWei)}</span>) for the{" "}
+              <span className={mono}>{qusdc(shortfall!)}</span> QUSDC you&apos;re missing.
+              {!canSwap && " You don't have that much QIE."}
+            </span>
+          )}
         </>
       ),
-      action:
-        onQie && balances && !funds ? <ExtLink href={QIEDEX}>Get QUSDC on QIEDEX</ExtLink> : undefined,
+      action: !shortfall ? undefined : canSwap ? (
+        <button type="button" onClick={swap} disabled={own} className={cn(buttonVariants(), "h-11")}>
+          Swap QIE for QUSDC on QIEDEX
+        </button>
+      ) : (
+        <ExtLink href={QIEDEX}>Get QUSDC on QIEDEX</ExtLink>
+      ),
     },
     {
       title: "Approve QUSDC",
