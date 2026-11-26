@@ -177,5 +177,5 @@ describe("invariants (seeded random walk)", () => {
     const recs = await Promise.all(sellers.map(async (s) => (await fides.getSeller(s.address))[0]));
     const sum = (k: "delivered" | "claimed" | "refunded") => recs.reduce((a, r) => a + r[k], 0n);
     console.log(`    seed ${SEED}: ${await fides.orderCount()} orders, ${sum("delivered")} delivered, ${sum("claimed")} claimed, ${sum("refunded")} refunded`);
-  });
+  }).timeout(20 * 60_000); // slow under `hardhat coverage`
 });
