@@ -43,7 +43,7 @@ const cache = new Map<string, unknown>();
 
 /** Polls `url` (null = idle). `initial` (from a server render) shows until the first answer arrives. */
 export function usePoll<T>(url: string | null, initial?: T) {
-  const [state, setState] = useState<{ url: string | null; data?: T; error?: ApiError }>({ url, data: initial });
+  const [state, setState] = useState<{ url: string | null; data?: T; error?: ApiError }>({ url });
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
@@ -72,7 +72,8 @@ export function usePoll<T>(url: string | null, initial?: T) {
   }, [url, nonce]);
 
   const fresh = state.url === url;
-  const data = (fresh ? state.data : undefined) ?? (url ? (cache.get(url) as T | undefined) : undefined);
+  // Until a poll answers: the latest server render (`initial`, renewed by router.refresh()), else the last visit.
+  const data = (fresh ? state.data : undefined) ?? initial ?? (url ? (cache.get(url) as T | undefined) : undefined);
   const error = fresh ? state.error : undefined;
   return { data, error, loading: !!url && data === undefined && !error, reload: () => setNonce((n) => n + 1) };
 }
@@ -127,9 +128,7 @@ export function useBuyerOrders(address: Address | null) {
 /** One order, live. `initial` comes from the server render of /o/[id]. */
 export function useOrder(id: number | null, initial?: OrderView) {
   const r = usePoll<OrderView>(id ? `/api/v1/orders/${id}` : null, initial);
-  // The API fills txs; keep the server's txs if a poll answer arrives without them.
-  const data = r.data && initial && !r.data.txs ? { ...r.data, txs: initial.txs } : r.data;
-  return { order: data, error: r.error, loading: r.loading, reload: r.reload };
+  return { order: r.data, error: r.error, loading: r.loading, reload: r.reload };
 }
 
 // --- Wallet balances, read through the connected wallet (no API route for them) --------------------------------
