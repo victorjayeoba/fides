@@ -45,6 +45,28 @@ These rules are checked by unit tests and by a seeded 400-step random walk that 
 - **The relayer is a hot wallet** (`RELAYER_PRIVATE_KEY`). It can only submit delivery codes that anyone holding
   the code could submit, so stealing it gains nothing beyond its gas balance. Keep about 1 QIE on it. Its rate
   limit (10 a minute per IP) lives in memory, per server instance.
+- **Delivery-code phishing.** The code comes from the buyer signing a fixed message, so another site could ask the
+  buyer to sign the same message for the same order key and learn the code. Mitigations: the signed text ends with
+  "If any site other than Fides checkout or your own Fides order page asks you to sign this, it is trying to steal
+  your order.", and buyers are told to sign only on Fides. A stolen code can only mark that one order delivered;
+  it moves no money.
+- **Wrong-order QR.** A buyer could show the QR of a different, cheaper order, so the rider marks the wrong order
+  delivered. Mitigations: the seller's scan page checks the order belongs to that seller before confirming, and the
+  rider screen shows the order number, item, amount and seller before the Confirm button.
+- **One order per code.** A code hash can back only one order, ever (`CodeUsed`), so a retried or sped-up checkout
+  can't create two orders that one revealed code would both deliver.
+- **Minimum price 0.10 QUSDC.** Below that the 1 % fee rounds to 0, which would let anyone farm "delivered" records
+  for free by buying from themselves through a second wallet. At 0.10 QUSDC each fake delivery costs at least
+  0.001 QUSDC in fees: cheap, but no longer free, so read a record together with its volume.
+- **QUSDC issuer trust.** QUSDC uses OpenZeppelin AccessControl, with mint and burn behind a `VAULT_ROLE`. Its
+  verified ABI showed no blocklist or pause function when checked on 26 Nov 2026. The issuer can still mint, and a
+  future upgrade or role change on their side is outside Fides's control.
+- **Rate limits are per server instance.** The relayer (10 a minute) and gas drip (5 a minute) limits, and the
+  "one drip per address" list, live in memory, keyed on the client IP from `x-real-ip` (set by Vercel), falling
+  back to the first `x-forwarded-for` entry. A restart or a second instance resets them. The drip only goes to
+  brand-new wallets (nonce 0) holding at least 1 QUSDC and under 0.002 QIE, so the most a farmer gets is 0.01 QIE
+  per fresh wallet they fund with QUSDC. Relayer sends wait at most 60 s for a confirmation, so a dropped
+  transaction can't block the queue.
 - **The contract can't be patched.** With no admin key, a bug can't be fixed in place; a new version would be a
   new contract that sellers move to by withdrawing their free bond.
 

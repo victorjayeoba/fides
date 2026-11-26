@@ -3,6 +3,7 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { hexlify, keccak256, parseUnits, randomBytes } from "ethers";
 
 export const FEE_BPS = 100n;
+export const MIN_PRICE = 100_000n; // 0.10 QUSDC
 export const MIN_WINDOW = 300n;
 export const MAX_WINDOW = 60n * 86_400n;
 export const DAY = 86_400n;

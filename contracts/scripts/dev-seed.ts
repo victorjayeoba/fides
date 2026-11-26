@@ -13,7 +13,7 @@ const HARDHAT_MNEMONIC = "test test test test test test test test test test test
 const DAY = 86_400;
 
 const codeMessage = (salt: string) =>
-  `Fides delivery code\n\nOrder key: ${salt}\n\nSigning is free and moves no money. Keep this code private until you have checked your item.`;
+  `Fides delivery code\n\nOrder key: ${salt}\n\nSigning is free and moves no money. Keep this code private until you have checked your item.\n\nIf any site other than Fides checkout or your own Fides order page asks you to sign this, it is trying to steal your order.`;
 
 async function main() {
   if (network.name !== "localhost") throw new Error("dev-seed runs on --network localhost only");

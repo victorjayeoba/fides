@@ -2,7 +2,7 @@
 // code = first 10 bytes of keccak256(personal_sign(codeMessage(salt))); shown as 16 Crockford base32 chars.
 // codeHash = keccak256(code) must equal what Fides.sol computes: keccak256(abi.encodePacked(bytes10 code)).
 
-import { dataSlice, hexlify, keccak256 } from "ethers";
+import { Signature, dataSlice, hexlify, keccak256 } from "ethers";
 import type { Hex } from "@/lib/types";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford: no I, L, O, U
@@ -10,7 +10,7 @@ const CODE_RE = /^0x[0-9a-fA-F]{20}$/;
 
 /** The exact text the buyer signs. */
 export function codeMessage(salt: Hex): string {
-  return `Fides delivery code\n\nOrder key: ${salt.toLowerCase()}\n\nSigning is free and moves no money. Keep this code private until you have checked your item.`;
+  return `Fides delivery code\n\nOrder key: ${salt.toLowerCase()}\n\nSigning is free and moves no money. Keep this code private until you have checked your item.\n\nIf any site other than Fides checkout or your own Fides order page asks you to sign this, it is trying to steal your order.`;
 }
 
 /** 32 random bytes from crypto.getRandomValues. */
@@ -18,9 +18,10 @@ export function newSalt(): Hex {
   return hexlify(crypto.getRandomValues(new Uint8Array(32))) as Hex;
 }
 
-/** Signature → 10-byte code as 0x + 20 hex chars. */
+/** 65-byte signature → 10-byte code as 0x + 20 hex chars. */
 export function deriveCode(signature: Hex): Hex {
-  return dataSlice(keccak256(signature), 0, 10) as Hex;
+  // Normalise first: some wallets return v = 0/1, others 27/28, for the same signature.
+  return dataSlice(keccak256(Signature.from(signature).serialized), 0, 10) as Hex;
 }
 
 /** The 16 base32 characters, no dashes. */

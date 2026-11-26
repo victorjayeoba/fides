@@ -5,7 +5,7 @@ import { apiError, handle, isAddress } from "@/lib/api/respond";
 import { ADDRESSES } from "@/lib/chain/config";
 import { errorSentence } from "@/lib/chain/errors";
 import { rpc } from "@/lib/chain/read";
-import { rateLimited, relayer, sendSerial } from "@/lib/chain/relayer";
+import { CONFIRM_TIMEOUT_MS, TIMEOUT_SENTENCE, isTimeout, rateLimited, relayer, sendSerial } from "@/lib/chain/relayer";
 import type { Hex } from "@/lib/types";
 
 const DRIP = parseEther("0.01");
@@ -46,14 +46,14 @@ export async function POST(req: Request) {
     try {
       const hash = await sendSerial(async () => {
         const tx = await wallet.sendTransaction({ to: address, value: DRIP });
-        const receipt = await tx.wait(1);
+        const receipt = await tx.wait(1, CONFIRM_TIMEOUT_MS);
         if (!receipt || receipt.status !== 1) throw new Error("The transfer failed.");
         return tx.hash as Hex;
       });
       return Response.json({ hash });
     } catch (error) {
-      dripped.delete(address);
-      return apiError(502, "drip_failed", errorSentence(error));
+      if (!isTimeout(error)) dripped.delete(address); // a timed-out drip may still land: no second one
+      return apiError(502, "drip_failed", isTimeout(error) ? TIMEOUT_SENTENCE : errorSentence(error));
     }
   });
 }

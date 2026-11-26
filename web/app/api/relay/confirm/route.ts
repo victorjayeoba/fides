@@ -6,7 +6,7 @@ import abi from "@/lib/chain/abi.json";
 import { ADDRESSES } from "@/lib/chain/config";
 import { errorSentence } from "@/lib/chain/errors";
 import { rawOrders } from "@/lib/chain/read";
-import { rateLimited, relayer, sendSerial } from "@/lib/chain/relayer";
+import { CONFIRM_TIMEOUT_MS, TIMEOUT_SENTENCE, isTimeout, rateLimited, relayer, sendSerial } from "@/lib/chain/relayer";
 import { hashCode, parseCode } from "@/lib/code";
 import type { Hex } from "@/lib/types";
 
@@ -39,13 +39,13 @@ export async function POST(req: Request) {
     try {
       const hash = await sendSerial(async () => {
         const tx = await new Contract(ADDRESSES.fides, abi, wallet).confirmDelivery(orderId, code);
-        const receipt = await tx.wait(1);
+        const receipt = await tx.wait(1, CONFIRM_TIMEOUT_MS);
         if (!receipt || receipt.status !== 1) throw new Error("The delivery confirmation reverted.");
         return tx.hash as Hex;
       });
       return Response.json({ hash });
     } catch (error) {
-      return apiError(502, "relay_failed", errorSentence(error));
+      return apiError(502, "relay_failed", isTimeout(error) ? TIMEOUT_SENTENCE : errorSentence(error));
     }
   });
 }

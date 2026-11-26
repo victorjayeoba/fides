@@ -77,18 +77,41 @@ async function send(
   const s = await signer();
   if ("ok" in s) return { result: s };
   let hash: Hex | undefined;
+  // Timed from the signature request: tx.wait() resolves on the first confirmation.
+  const sentAt = Date.now();
+  const success = (receipt: TransactionReceipt, h: Hex) => ({
+    result: { ok: true as const, hash: h, changes: describe(receipt), confirmedMs: Date.now() - sentAt },
+    receipt,
+  });
   try {
-    // Timed from the signature request: tx.wait() resolves on the first confirmation.
-    const sentAt = Date.now();
     const tx = await write(s);
     hash = tx.hash as Hex;
     const receipt = await tx.wait();
     if (!receipt || receipt.status !== 1)
       throw Object.assign(new Error("The transaction reverted."), { code: "CALL_EXCEPTION" });
-    return { result: { ok: true, hash, changes: describe(receipt), confirmedMs: Date.now() - sentAt }, receipt };
+    return success(receipt, hash);
   } catch (error) {
     if (isRejection(error))
       return { result: { ok: false, rejected: true, error: "You rejected the transaction in your wallet." } };
+    const e = error as {
+      code?: string;
+      reason?: string;
+      receipt?: TransactionReceipt | null;
+      replacement?: { hash: string };
+    };
+    if (e.code === "TRANSACTION_REPLACED") {
+      // The user sped the transaction up in the wallet: same call, higher fee. Its receipt is the real one.
+      if (e.reason === "repriced" && e.receipt?.status === 1)
+        return success(e.receipt, (e.replacement?.hash ?? e.receipt.hash) as Hex);
+      hash = (e.replacement?.hash ?? hash) as Hex;
+      const why =
+        e.reason === "cancelled"
+          ? "You cancelled the transaction in your wallet."
+          : e.reason === "repriced"
+            ? "The sped-up transaction failed on chain."
+            : "The transaction was replaced in your wallet, so it didn't go through.";
+      return { result: { ok: false, hash, error: why } };
+    }
     return { result: { ok: false, hash, error: errorSentence(error) } };
   }
 }
