@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Inter_Tight } from "next/font/google";
 
 import { WalletPicker } from "@/components/dashboard/wallet-picker";
 import { MotionProvider } from "@/components/motion-provider";
+import { SITE_URL } from "@/lib/format";
 
 import "./globals.css";
 
@@ -25,7 +26,7 @@ const description =
 
 export const metadata: Metadata = {
   // Absolute URLs for the link preview images (opengraph-image.tsx files).
-  metadataBase: new URL("https://fides.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Fides", template: "%s · Fides" },
   description,
   openGraph: { type: "website", siteName: "Fides", title, description, url: "/" },

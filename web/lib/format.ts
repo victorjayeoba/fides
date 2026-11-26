@@ -107,3 +107,15 @@ export function instagramUrl(handle?: string) {
   const h = (handle ?? "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "");
   return /^[A-Za-z0-9._]{1,30}$/.test(h) ? `https://instagram.com/${h}` : null;
 }
+
+/** Public site origin for metadata and every link people copy or share. Set NEXT_PUBLIC_SITE_URL in production;
+ *  on Vercel the production domain is used if it isn't set. */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000")
+).replace(/\/+$/, "");
+
+/** SITE_URL without the protocol, for display: "fides.example.com". */
+export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");

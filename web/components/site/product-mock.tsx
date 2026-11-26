@@ -4,7 +4,7 @@ import { TrustCard } from "@/components/fides/trust-card";
 import { OrderCard } from "@/components/site/fragments/order-card";
 import { listings, tunde } from "@/components/site/fragments/illustration";
 import { Logo } from "@/components/site/logo";
-import { duration, qusdc, shortAddress } from "@/lib/format";
+import { SITE_HOST, duration, qusdc, shortAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const mono = "font-mono tabular-nums";
@@ -26,7 +26,7 @@ export function ProductMock() {
             ))}
           </span>
           <span className="mx-auto h-[22px] w-full max-w-[340px] truncate rounded-[5px] border border-border bg-card px-2 text-center font-mono text-[11.5px] leading-[20px] text-muted-foreground">
-            fides.vercel.app/s/{tunde.name}
+            {SITE_HOST}/s/{tunde.name}
           </span>
           <span className="w-[42px]" />
         </div>

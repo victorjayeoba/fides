@@ -15,7 +15,7 @@ import { StatusBadge } from "@/components/fides/order-status";
 import { buttonVariants } from "@/components/ui/button";
 import { actions, relayConfirm, signCodeMessage } from "@/lib/chain/write";
 import { codeFromUrl, deriveCode, formatCode, hashCode, qrUrl } from "@/lib/code";
-import { qusdcText, sellerHandle, sellerLabel, whatsappUrl } from "@/lib/format";
+import { SITE_URL, qusdcText, sellerHandle, sellerLabel, whatsappUrl } from "@/lib/format";
 import type { Hex, OrderView } from "@/lib/types";
 import { useOrder } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
@@ -118,7 +118,7 @@ function BuyerPanel({ order, whatsapp, refresh }: { order: OrderView; whatsapp: 
     order.status === "open" &&
     whatsappUrl(
       whatsapp ?? undefined,
-      `Hi, I paid for order #${order.id} on Fides: ${typeof window === "undefined" ? "" : window.location.origin}/o/${order.id}`,
+      `Hi, I paid for order #${order.id} on Fides: ${SITE_URL}/o/${order.id}`,
     );
 
   if (order.status !== "open")

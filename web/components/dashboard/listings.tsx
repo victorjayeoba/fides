@@ -13,7 +13,7 @@ import { ListingImage } from "@/components/fides/listing-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { actions } from "@/lib/chain/write";
-import { duration, parseQusdc, qusdc, qusdcText } from "@/lib/format";
+import { SITE_URL, duration, parseQusdc, qusdc, qusdcText } from "@/lib/format";
 import type { ListingView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -265,7 +265,7 @@ function ListingRow({ listing, onEdit, onChanged }: { listing: ListingView; onEd
               />
             </span>
           </button>
-          <button type="button" onClick={() => void copy(`${window.location.origin}/pay/${listing.id}`)} className={small}>
+          <button type="button" onClick={() => void copy(`${SITE_URL}/pay/${listing.id}`)} className={small}>
             {copied ? <Check aria-hidden="true" className="size-4 text-green" /> : <Link2 aria-hidden="true" className="size-4" />}
             {copied ? "Copied" : "Copy pay link"}
           </button>

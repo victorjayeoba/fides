@@ -2,6 +2,7 @@ import { CodeWindow, type CodeLine, type TokenKind } from "@/components/site/fra
 import { Reveal } from "@/components/site/reveal";
 import { SectionHeading } from "@/components/site/section-heading";
 import { ADDRESSES, CHAIN, explorerAddress } from "@/lib/chain/config";
+import { SITE_URL } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
 
 // GET /api/v1/sellers/:handle returns a SellerView (lib/types.ts). Amounts are 6-decimal QUSDC integer strings.
@@ -16,7 +17,7 @@ const field = (indent: string, key: string, value: string, kind: TokenKind, comm
 const curl: CodeLine[] = [
   [
     ["c", "curl "],
-    ["s", '"https://fides.vercel.app/api/v1/sellers/tunde.qie"'],
+    ["s", `"${SITE_URL}/api/v1/sellers/tunde.qie"`],
   ],
 ];
 
@@ -28,7 +29,7 @@ const typescript: CodeLine[] = [
     ["c", "await "],
     ["", "fetch"],
     ["p", "("],
-    ["s", '"https://fides.vercel.app/api/v1/sellers/tunde.qie"'],
+    ["s", `"${SITE_URL}/api/v1/sellers/tunde.qie"`],
     ["p", ");"],
   ],
   [

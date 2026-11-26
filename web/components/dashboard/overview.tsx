@@ -10,7 +10,7 @@ import { PageSkeleton, Tile, label, mono, panel } from "@/components/dashboard/u
 import { Countdown } from "@/components/fides/countdown";
 import { QrCode } from "@/components/fides/delivery-qr";
 import { buttonVariants } from "@/components/ui/button";
-import { qusdc, qusdcText, sellerHandle, sellerLabel } from "@/lib/format";
+import { SITE_URL, qusdc, qusdcText, sellerHandle, sellerLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Item = { key: string; pip: string; title: React.ReactNode; detail?: React.ReactNode; href: string; action: string };
@@ -27,7 +27,7 @@ export function Overview() {
   const cheapest = active.length ? active.reduce((m, l) => (BigInt(l.price6) < m ? BigInt(l.price6) : m), BigInt(active[0].price6)) : null;
   const open = orders.filter((o) => o.status === "open").sort((a, b) => a.deadline - b.deadline);
   const path = `/s/${sellerHandle(seller.name, address)}`;
-  const link = `${window.location.origin}${path}`;
+  const link = `${SITE_URL}${path}`;
 
   const items: Item[] = [
     ...open.map<Item>((o) =>

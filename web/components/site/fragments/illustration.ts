@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/format";
+
 // Every figure on the landing page's illustrations comes from here (FIDES.md §3: Tunde sells, Ada buys).
 // These are drawings of the product, captioned "Illustration" wherever they appear. Live data never comes from here.
 
@@ -27,7 +29,7 @@ export const order = {
   /** Seconds left in the illustration's countdown. */
   leftSeconds: 4 * 86_400 + 4 * 3_600 + 11 * 60 + 8,
   code: "K7QM-3XRP-W2HD-9FBN",
-  qr: "https://fides.vercel.app/o/12#c=K7QM3XRPW2HD9FBN",
+  qr: `${SITE_URL}/o/12#c=K7QM3XRPW2HD9FBN`,
 };
 
 /** "See a live seller →" target. Set NEXT_PUBLIC_DEMO_SELLER to a real seller's .qie name or address. */
