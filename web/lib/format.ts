@@ -92,3 +92,16 @@ export const sellerLabel = (name: string | null, address: string) => name ?? sho
 
 /** Path segment for a seller page: the .qie name when verified, else the address. */
 export const sellerHandle = (name: string | null, address: string) => name ?? address;
+
+/** wa.me link from a typed phone number ("+234 801 234 5678"), or null. */
+export function whatsappUrl(phone?: string, text?: string) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 7) return null;
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+/** instagram.com link from "@tunde.kicks" or a full URL, or null. */
+export function instagramUrl(handle?: string) {
+  const h = (handle ?? "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "");
+  return /^[A-Za-z0-9._]{1,30}$/.test(h) ? `https://instagram.com/${h}` : null;
+}
