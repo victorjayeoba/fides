@@ -16,6 +16,8 @@ contract Fides is IFides, ReentrancyGuard {
 
     error FeeTooHigh();
 
+    /// @notice 0.10 QUSDC. Below 100 units the 1 % fee rounds to 0, which would make "delivered" records free to farm.
+    uint96 public constant MIN_PRICE = 100_000;
     uint32 public constant MIN_WINDOW = 5 minutes;
     uint32 public constant MAX_WINDOW = 60 days;
     uint16 public constant MAX_FEE_BPS = 200;
@@ -37,6 +39,9 @@ contract Fides is IFides, ReentrancyGuard {
     mapping(address => uint256[]) private _listingsOf;
     mapping(address => uint256[]) private _sellerOrders;
     mapping(address => uint256[]) private _buyerOrders;
+    /// @dev A code hash can back only one order, ever: otherwise a code revealed for one order would also
+    ///      deliver another order that reused it (a retried checkout, a sped-up transaction).
+    mapping(bytes32 => bool) private _codeUsed;
 
     constructor(IERC20 qusdc_, address treasury_, uint16 feeBps_) {
         if (feeBps_ > MAX_FEE_BPS) revert FeeTooHigh();
@@ -120,9 +125,12 @@ contract Fides is IFides, ReentrancyGuard {
         if (price != l.price || deliveryWindow != l.deliveryWindow) revert TermsChanged();
         if (msg.sender == seller) revert OwnListing();
         if (codeHash == bytes32(0)) revert BadCodeHash();
+        if (_codeUsed[codeHash]) revert CodeUsed();
         Seller storage s = _sellers[seller];
         uint256 free = s.bond - s.locked;
         if (free < price) revert NotCovered(free, price);
+
+        _codeUsed[codeHash] = true;
 
         s.locked += price;
         s.volume += price;
@@ -236,7 +244,7 @@ contract Fides is IFides, ReentrancyGuard {
     // ─────────────────────────── internals ──────────────────────────
 
     function _checkTerms(uint96 price, uint32 deliveryWindow) private pure {
-        if (price == 0) revert BadPrice();
+        if (price < MIN_PRICE) revert BadPrice();
         if (deliveryWindow < MIN_WINDOW || deliveryWindow > MAX_WINDOW) revert BadWindow();
     }
 

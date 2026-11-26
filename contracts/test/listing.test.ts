@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { loadFixture } from "@nomicfoundation/hardhat-network-helpers";
-import { DAY, MAX_WINDOW, MIN_WINDOW, Q, deployFixture, listedFixture, newCode } from "./fixtures";
+import { DAY, MAX_WINDOW, MIN_PRICE, MIN_WINDOW, Q, deployFixture, listedFixture, newCode } from "./fixtures";
 
 describe("listings", () => {
   it("create emits, stores the listing active, and IDs start at 1", async () => {
@@ -25,27 +25,30 @@ describe("listings", () => {
     expect((await fides.getListing(7)).seller).to.equal("0x" + "00".repeat(20));
   });
 
-  it("rejects a zero price", async () => {
+  it("rejects a price below 0.10 QUSDC, accepts exactly 0.10", async () => {
     const { fides, s1 } = await loadFixture(deployFixture);
     await expect(fides.connect(s1).createListing(0, DAY, "A", "")).to.be.revertedWithCustomError(fides, "BadPrice");
+    await expect(fides.connect(s1).createListing(MIN_PRICE - 1n, DAY, "A", "")).to.be.revertedWithCustomError(fides, "BadPrice");
+    await fides.connect(s1).createListing(MIN_PRICE, DAY, "A", "");
+    expect(await fides.MIN_PRICE()).to.equal(MIN_PRICE);
   });
 
   it("rejects a window outside 5 minutes .. 60 days, accepts the edges", async () => {
     const { fides, s1 } = await loadFixture(deployFixture);
-    await expect(fides.connect(s1).createListing(1, MIN_WINDOW - 1n, "A", "")).to.be.revertedWithCustomError(fides, "BadWindow");
-    await expect(fides.connect(s1).createListing(1, MAX_WINDOW + 1n, "A", "")).to.be.revertedWithCustomError(fides, "BadWindow");
-    await fides.connect(s1).createListing(1, MIN_WINDOW, "A", "");
-    await fides.connect(s1).createListing(1, MAX_WINDOW, "A", "");
+    await expect(fides.connect(s1).createListing(MIN_PRICE, MIN_WINDOW - 1n, "A", "")).to.be.revertedWithCustomError(fides, "BadWindow");
+    await expect(fides.connect(s1).createListing(MIN_PRICE, MAX_WINDOW + 1n, "A", "")).to.be.revertedWithCustomError(fides, "BadWindow");
+    await fides.connect(s1).createListing(MIN_PRICE, MIN_WINDOW, "A", "");
+    await fides.connect(s1).createListing(MIN_PRICE, MAX_WINDOW, "A", "");
   });
 
   it("title must be 1..80 bytes and media at most 200 bytes", async () => {
     const { fides, s1 } = await loadFixture(deployFixture);
-    await expect(fides.connect(s1).createListing(1, DAY, "", "")).to.be.revertedWithCustomError(fides, "TextTooLong");
-    await expect(fides.connect(s1).createListing(1, DAY, "x".repeat(81), "")).to.be.revertedWithCustomError(fides, "TextTooLong");
-    await expect(fides.connect(s1).createListing(1, DAY, "ok", "m".repeat(201))).to.be.revertedWithCustomError(fides, "TextTooLong");
+    await expect(fides.connect(s1).createListing(MIN_PRICE, DAY, "", "")).to.be.revertedWithCustomError(fides, "TextTooLong");
+    await expect(fides.connect(s1).createListing(MIN_PRICE, DAY, "x".repeat(81), "")).to.be.revertedWithCustomError(fides, "TextTooLong");
+    await expect(fides.connect(s1).createListing(MIN_PRICE, DAY, "ok", "m".repeat(201))).to.be.revertedWithCustomError(fides, "TextTooLong");
     // bytes, not characters: 27 three-byte characters = 81 bytes
-    await expect(fides.connect(s1).createListing(1, DAY, "€".repeat(27), "")).to.be.revertedWithCustomError(fides, "TextTooLong");
-    await fides.connect(s1).createListing(1, DAY, "x".repeat(80), "m".repeat(200));
+    await expect(fides.connect(s1).createListing(MIN_PRICE, DAY, "€".repeat(27), "")).to.be.revertedWithCustomError(fides, "TextTooLong");
+    await fides.connect(s1).createListing(MIN_PRICE, DAY, "x".repeat(80), "m".repeat(200));
   });
 
   it("a seller doesn't need a bond to list", async () => {
@@ -71,8 +74,8 @@ describe("listings", () => {
     await expect(fides.connect(s2).updateListing(1, Q(1), DAY, true)).to.be.revertedWithCustomError(fides, "NotSeller");
     await expect(fides.connect(s1).updateListing(9, Q(1), DAY, true)).to.be.revertedWithCustomError(fides, "UnknownListing");
     await expect(fides.connect(s1).updateListing(0, Q(1), DAY, true)).to.be.revertedWithCustomError(fides, "UnknownListing");
-    await expect(fides.connect(s1).updateListing(1, 0, DAY, true)).to.be.revertedWithCustomError(fides, "BadPrice");
-    await expect(fides.connect(s1).updateListing(1, 1, 10, true)).to.be.revertedWithCustomError(fides, "BadWindow");
+    await expect(fides.connect(s1).updateListing(1, MIN_PRICE - 1n, DAY, true)).to.be.revertedWithCustomError(fides, "BadPrice");
+    await expect(fides.connect(s1).updateListing(1, Q(1), 10, true)).to.be.revertedWithCustomError(fides, "BadWindow");
   });
 
   it("a deactivated listing blocks orders; reactivating allows them again", async () => {
@@ -89,9 +92,9 @@ describe("listings", () => {
 
   it("listingsOf returns a seller's IDs in order", async () => {
     const { fides, s1, s2 } = await loadFixture(deployFixture);
-    await fides.connect(s1).createListing(1, DAY, "a", "");
-    await fides.connect(s2).createListing(1, DAY, "b", "");
-    await fides.connect(s1).createListing(1, DAY, "c", "");
+    await fides.connect(s1).createListing(MIN_PRICE, DAY, "a", "");
+    await fides.connect(s2).createListing(MIN_PRICE, DAY, "b", "");
+    await fides.connect(s1).createListing(MIN_PRICE, DAY, "c", "");
     expect(await fides.listingsOf(s1.address)).to.deep.equal([1n, 3n]);
     expect(await fides.listingsOf(s2.address)).to.deep.equal([2n]);
     expect(await fides.listingsOf(fides.target)).to.deep.equal([]);

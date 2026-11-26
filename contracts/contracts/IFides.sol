@@ -92,6 +92,7 @@ interface IFides {
     error NotOpen();
     error WrongCode();
     error TooEarly(uint256 deadline);
+    error CodeUsed();
 
     // bond
     function deposit(uint128 amount) external;
