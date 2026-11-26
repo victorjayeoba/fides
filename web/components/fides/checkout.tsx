@@ -18,6 +18,9 @@ import { QIE_WALLET_URL, getWallet, useWallet, walletActions } from "@/lib/walle
 
 /** About five orders' worth of gas at QIE's 1.125 gwei. */
 const MIN_FEE_WEI = 10n ** 15n;
+/** S2 drip rules (app/api/gas-drip): under 0.002 QIE and at least 1 QUSDC to pay with. */
+const DRIP_BELOW_WEI = 2n * 10n ** 15n;
+const DRIP_MIN_QUSDC6 = 1_000_000n;
 const QIEDEX = "https://dex.qie.digital";
 
 /** Where checkout saves the delivery code, as a backup to re-signing (BUILD-PLAN §6). */
@@ -72,6 +75,35 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
     shortfall && BigInt(balances!.qieWei) > 0n ? `/api/v1/quote/qie?amount6=${shortfall}` : null,
   ).data;
   const canSwap = !!quote && !!balances && BigInt(balances.qieWei) > BigInt(quote.maxQieWei);
+
+  // S2: a new buyer with QUSDC but no QIE gets 0.01 QIE for fees from the relayer, once.
+  const [drip, setDrip] = useState<{ state: "idle" | "sending" | "sent" } | { state: "failed"; error: string }>({
+    state: "idle",
+  });
+  const canDrip =
+    onQie &&
+    !!balances &&
+    !fees &&
+    BigInt(balances.qieWei) < DRIP_BELOW_WEI &&
+    BigInt(balances.qusdc6) >= DRIP_MIN_QUSDC6;
+  const getDrip = async () => {
+    setDrip({ state: "sending" });
+    try {
+      const res = await fetch("/api/gas-drip", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address: wallet.address }),
+      });
+      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      if (!res.ok)
+        return setDrip({ state: "failed", error: body?.error?.message ?? "Free network fees aren't available right now." });
+      setDrip({ state: "sent" });
+      reload();
+      setTimeout(reload, 3_000);
+    } catch {
+      setDrip({ state: "failed", error: "Couldn't reach Fides. Check your connection and try again." });
+    }
+  };
 
   const swap = () => {
     if (!shortfall || !quote) return;
@@ -197,8 +229,28 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
         <>
           You need about <span className={mono}>0.001</span> {CHAIN.native.symbol} for fees. You have{" "}
           <span className={mono}>{qie(balances!.qieWei)}</span>.
+          {drip.state === "sent" && <span className="block text-green">0.01 QIE sent for your fees.</span>}
+          {drip.state === "failed" && (
+            <span role="alert" className="block text-destructive">
+              {drip.error}
+            </span>
+          )}
         </>
       ),
+      action:
+        canDrip && drip.state !== "sent" && drip.state !== "failed" ? (
+          <button
+            type="button"
+            onClick={() => void getDrip()}
+            disabled={drip.state === "sending"}
+            className={cn(buttonVariants(), "h-11")}
+          >
+            {drip.state === "sending" && (
+              <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+            )}
+            Get free network fees
+          </button>
+        ) : undefined,
     },
     {
       title: `${qusdcText(price)} in your wallet`,
