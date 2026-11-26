@@ -39,6 +39,9 @@ const ERC20_ABI = [
   "function allowance(address owner, address spender) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)",
 ];
+const ROUTER_ABI = [
+  "function swapETHForExactTokens(uint256 amountOut, address[] path, address to, uint256 deadline) payable returns (uint256[] amounts)",
+];
 const iface = new Interface(abi);
 const q = (v: unknown) => `${(Number(v) / 1e6).toFixed(2)} QUSDC`;
 type Fail = Extract<TxResult, { ok: false }>;
@@ -194,6 +197,21 @@ export const actions = {
     run(
       (s) => fides(s).claim(orderId),
       closed("claimed", (a) => `${q(a)} paid back to you`),
+    ),
+
+  /** Stretch S1: buys exactly `amount6` QUSDC with QIE on QIEDEX. `maxQieWei` from GET /api/v1/quote/qie
+   *  (quote + 2 %); the router refunds any QIE it didn't need. */
+  swapQieForQusdc: async (amount6: bigint, maxQieWei: bigint): Promise<TxResult> =>
+    run(
+      async (s) =>
+        new Contract(ADDRESSES.qiedexRouter, ROUTER_ABI, s).swapETHForExactTokens(
+          amount6,
+          [ADDRESSES.wqie, ADDRESSES.qusdc],
+          await s.getAddress(),
+          Math.floor(Date.now() / 1000) + 20 * 60,
+          { value: maxQieWei },
+        ),
+      () => [`Bought ${q(amount6)} on QIEDEX`],
     ),
 
   refund: async (orderId: number): Promise<TxResult> =>
