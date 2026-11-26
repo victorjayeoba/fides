@@ -361,3 +361,14 @@ export async function getBalances(address: Address): Promise<Balances> {
   });
   return { qieWei: qieWei.toString(), qusdc6: qusdc6.toString(), allowance6: allowance6.toString() };
 }
+
+// ── fee ───────────────────────────────────────────────────────────────────────────────────────
+
+let feeBps: Promise<number> | null = null;
+
+/** The platform fee in basis points (100 = 1 %). Immutable in the contract, so read once per server process. */
+export function getFeeBps(): Promise<number> {
+  feeBps ??= rpc((p) => fidesOn(p).feeBps() as Promise<bigint>).then(Number);
+  feeBps.catch(() => (feeBps = null)); // don't cache a failure
+  return feeBps;
+}
