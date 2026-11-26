@@ -1,14 +1,23 @@
 "use client";
 
-// Wallet writes (browser only). Signatures frozen by the lead; Agent A implements.
-// Every action checks the chain, asks the wallet to sign, waits for the receipt and turns contract errors into
-// plain sentences (lib/chain/errors.ts). Uses `activeProvider()` from lib/wallet.ts (Agent B).
+// Wallet writes (browser only). Every action checks the chain, asks the wallet to sign, waits for the receipt and
+// turns contract errors into plain sentences (lib/chain/errors.ts). Uses `activeProvider()` from lib/wallet.ts.
 
+import {
+  BrowserProvider,
+  Contract,
+  Interface,
+  type ContractTransactionResponse,
+  type Eip1193Provider,
+  type JsonRpcSigner,
+  type TransactionReceipt,
+} from "ethers";
+import { ADDRESSES, CHAIN } from "@/lib/chain/config";
+import { codeMessage } from "@/lib/code";
 import type { Hex, TxResult } from "@/lib/types";
-
-const todo = (name: string): never => {
-  throw new Error(`lib/chain/write.ts: ${name} is not implemented yet`);
-};
+import { activeProvider } from "@/lib/wallet";
+import abi from "./abi.json";
+import { errorSentence, isRejection } from "./errors";
 
 export interface NewListingInput {
   price6: bigint;
@@ -26,35 +35,191 @@ export interface PlaceOrderInput {
   codeHash: Hex;
 }
 
-/** Approves Fides to move exactly `amount6` more QUSDC if the allowance is short. null = already enough. */
-export async function ensureAllowance(amount6: bigint): Promise<TxResult | null> {
-  return todo(`ensureAllowance(${amount6})`);
+const ERC20_ABI = [
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+];
+const iface = new Interface(abi);
+const q = (v: unknown) => `${(Number(v) / 1e6).toFixed(2)} QUSDC`;
+type Fail = Extract<TxResult, { ok: false }>;
+
+/** A signer on the right chain, or the sentence explaining why not. */
+async function signer(): Promise<JsonRpcSigner | Fail> {
+  const eth = activeProvider();
+  if (!eth) return { ok: false, error: "No wallet connected. Connect a wallet first." };
+  const provider = new BrowserProvider(eth as Eip1193Provider);
+  provider.pollingInterval = 1_000; // ethers defaults to 4 s; QIE makes a block every ~3.6 s
+  try {
+    if ((await provider.getNetwork()).chainId !== BigInt(CHAIN.id))
+      return { ok: false, error: `Switch your wallet to ${CHAIN.name} first.` };
+    return await provider.getSigner();
+  } catch (error) {
+    return { ok: false, rejected: isRejection(error) || undefined, error: errorSentence(error) };
+  }
 }
 
-/** personal_sign of codeMessage(salt) in the connected wallet. Returns the signature. */
-export async function signCodeMessage(salt: Hex): Promise<Hex> {
-  return todo(`signCodeMessage(${salt})`);
+/** Fides events in a receipt, parsed. */
+function events(receipt: TransactionReceipt) {
+  return receipt.logs
+    .filter((l) => l.address.toLowerCase() === ADDRESSES.fides.toLowerCase())
+    .map((l) => iface.parseLog(l))
+    .filter((e) => e !== null);
 }
+
+/** Signs and sends one transaction, waits for the receipt, describes what changed. */
+async function send(
+  write: (s: JsonRpcSigner) => Promise<ContractTransactionResponse>,
+  describe: (receipt: TransactionReceipt) => string[],
+): Promise<{ result: TxResult; receipt?: TransactionReceipt }> {
+  const s = await signer();
+  if ("ok" in s) return { result: s };
+  let hash: Hex | undefined;
+  try {
+    // Timed from the signature request: tx.wait() resolves on the first confirmation.
+    const sentAt = Date.now();
+    const tx = await write(s);
+    hash = tx.hash as Hex;
+    const receipt = await tx.wait();
+    if (!receipt || receipt.status !== 1)
+      throw Object.assign(new Error("The transaction reverted."), { code: "CALL_EXCEPTION" });
+    return { result: { ok: true, hash, changes: describe(receipt), confirmedMs: Date.now() - sentAt }, receipt };
+  } catch (error) {
+    if (isRejection(error))
+      return { result: { ok: false, rejected: true, error: "You rejected the transaction in your wallet." } };
+    return { result: { ok: false, hash, error: errorSentence(error) } };
+  }
+}
+
+const fides = (s: JsonRpcSigner) => new Contract(ADDRESSES.fides, abi, s);
+
+/** Approves Fides to move exactly `amount6` more QUSDC if the allowance is short. null = already enough.
+ *  ERC-20 `approve` sets the allowance, so this sets it to exactly `amount6`, the amount the next write spends. */
+export async function ensureAllowance(amount6: bigint): Promise<TxResult | null> {
+  const s = await signer();
+  if ("ok" in s) return s;
+  try {
+    const token = new Contract(ADDRESSES.qusdc, ERC20_ABI, s);
+    const allowance = (await token.allowance(await s.getAddress(), ADDRESSES.fides)) as bigint;
+    if (allowance >= amount6) return null;
+  } catch (error) {
+    return { ok: false, error: errorSentence(error) };
+  }
+  const { result } = await send(
+    (signer) => new Contract(ADDRESSES.qusdc, ERC20_ABI, signer).approve(ADDRESSES.fides, amount6),
+    () => [`Approved ${q(amount6)} for Fides`],
+  );
+  return result;
+}
+
+/** personal_sign of codeMessage(salt) in the connected wallet. Returns the signature.
+ *  Throws an Error with a plain sentence (and `rejected: true` if the user said no). */
+export async function signCodeMessage(salt: Hex): Promise<Hex> {
+  const eth = activeProvider();
+  if (!eth) throw new Error("No wallet connected. Connect a wallet first.");
+  try {
+    const s = await new BrowserProvider(eth as Eip1193Provider).getSigner();
+    return (await s.signMessage(codeMessage(salt))) as Hex;
+  } catch (error) {
+    throw Object.assign(new Error(errorSentence(error)), { rejected: isRejection(error) });
+  }
+}
+
+const closed = (verb: string, money?: (amount: unknown) => string) => (r: TransactionReceipt) =>
+  events(r).flatMap((e) =>
+    e.name.startsWith("Order") && e.name !== "OrderPlaced"
+      ? [`Order #${e.args.orderId} ${verb}`, ...(money ? [money(e.args.amount)] : [])]
+      : [],
+  );
+
+/** Sends and returns just the TxResult. */
+const run = async (...args: Parameters<typeof send>) => (await send(...args)).result;
+
+const bondLine = (event: string, verb: string) => (r: TransactionReceipt) =>
+  events(r).flatMap((e) => (e.name === event ? [`${verb} ${q(e.args.amount)}`, `Bond: ${q(e.args.bond)}`] : []));
 
 export const actions = {
-  deposit: async (amount6: bigint): Promise<TxResult> => todo(`deposit(${amount6})`),
-  withdraw: async (amount6: bigint): Promise<TxResult> => todo(`withdraw(${amount6})`),
+  deposit: async (amount6: bigint): Promise<TxResult> =>
+    run((s) => fides(s).deposit(amount6), bondLine("BondDeposited", "Deposited")),
+
+  withdraw: async (amount6: bigint): Promise<TxResult> =>
+    run((s) => fides(s).withdraw(amount6), bondLine("BondWithdrawn", "Withdrew")),
+
   /** JSON of SellerProfile, <= 500 bytes. */
-  setProfile: async (profile: string): Promise<TxResult> => todo(`setProfile(${profile.length} bytes)`),
-  createListing: async (input: NewListingInput): Promise<TxResult & { listingId?: number }> =>
-    todo(`createListing(${input.title})`),
+  setProfile: async (profile: string): Promise<TxResult> =>
+    run(
+      (s) => fides(s).setProfile(profile),
+      () => ["Shop profile saved"],
+    ),
+
+  createListing: async (input: NewListingInput): Promise<TxResult & { listingId?: number }> => {
+    const res = await send(
+      (s) => fides(s).createListing(input.price6, input.deliveryWindow, input.title, input.media ?? ""),
+      (r) =>
+        events(r).flatMap((e) =>
+          e.name === "ListingCreated"
+            ? [`Listing #${e.args.listingId} created: ${e.args.title}, ${q(e.args.price)}`]
+            : [],
+        ),
+    );
+    const created = res.receipt && events(res.receipt).find((e) => e.name === "ListingCreated");
+    return created ? { ...res.result, listingId: Number(created.args.listingId) } : res.result;
+  },
+
   updateListing: async (id: number, price6: bigint, deliveryWindow: number, active: boolean): Promise<TxResult> =>
-    todo(`updateListing(${id}, ${price6}, ${deliveryWindow}, ${active})`),
-  placeOrder: async (input: PlaceOrderInput): Promise<TxResult & { orderId?: number }> =>
-    todo(`placeOrder(${input.listingId})`),
+    run(
+      (s) => fides(s).updateListing(id, price6, deliveryWindow, active),
+      () => [`Listing #${id} updated: ${q(price6)}, ${active ? "active" : "paused"}`],
+    ),
+
+  placeOrder: async (input: PlaceOrderInput): Promise<TxResult & { orderId?: number }> => {
+    const res = await send(
+      (s) => fides(s).placeOrder(input.listingId, input.price6, input.deliveryWindow, input.salt, input.codeHash),
+      (r) =>
+        events(r).flatMap((e) =>
+          e.name === "OrderPlaced" ? [`Order #${e.args.orderId} placed`, `Paid ${q(e.args.amount)}`] : [],
+        ),
+    );
+    const placed = res.receipt && events(res.receipt).find((e) => e.name === "OrderPlaced");
+    return placed ? { ...res.result, orderId: Number(placed.args.orderId) } : res.result;
+  },
+
   /** `code` = 10-byte hex from lib/code.ts. */
-  confirmDelivery: async (orderId: number, code: Hex): Promise<TxResult> => todo(`confirmDelivery(${orderId}, ${code})`),
-  confirmReceived: async (orderId: number): Promise<TxResult> => todo(`confirmReceived(${orderId})`),
-  claim: async (orderId: number): Promise<TxResult> => todo(`claim(${orderId})`),
-  refund: async (orderId: number): Promise<TxResult> => todo(`refund(${orderId})`),
+  confirmDelivery: async (orderId: number, code: Hex): Promise<TxResult> =>
+    run((s) => fides(s).confirmDelivery(orderId, code), closed("delivered")),
+
+  confirmReceived: async (orderId: number): Promise<TxResult> =>
+    run((s) => fides(s).confirmReceived(orderId), closed("delivered")),
+
+  claim: async (orderId: number): Promise<TxResult> =>
+    run(
+      (s) => fides(s).claim(orderId),
+      closed("claimed", (a) => `${q(a)} paid back to you`),
+    ),
+
+  refund: async (orderId: number): Promise<TxResult> =>
+    run(
+      (s) => fides(s).refund(orderId),
+      closed("refunded", (a) => `${q(a)} returned to the buyer`),
+    ),
 };
 
 /** POST /api/relay/confirm: the rider path, no wallet needed. */
 export async function relayConfirm(orderId: number, code: Hex): Promise<TxResult> {
-  return todo(`relayConfirm(${orderId}, ${code})`);
+  const sentAt = Date.now();
+  try {
+    const res = await fetch("/api/relay/confirm", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orderId, code }),
+    });
+    const body = (await res.json().catch(() => null)) as { hash?: Hex; error?: { message?: string } } | null;
+    if (!res.ok || !body?.hash)
+      return {
+        ok: false,
+        error: body?.error?.message ?? "The delivery service is unavailable. Confirm with a wallet instead.",
+      };
+    return { ok: true, hash: body.hash, changes: [`Order #${orderId} delivered`], confirmedMs: Date.now() - sentAt };
+  } catch {
+    return { ok: false, error: "Couldn't reach Fides. Check your connection and try again." };
+  }
 }
