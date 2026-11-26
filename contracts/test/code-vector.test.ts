@@ -9,14 +9,14 @@ export const VECTOR = {
   privateKey: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80", // Hardhat #0, public
   salt: "0x6d81c31fa69826a64fab69cee1a91b3f3256f47557c324d392cabbc0c6d56b48", // keccak256("fides test vector")
   signature:
-    "0x99e7b09c29a7eef19f8981e9f686dbb08dd0f989ff8185f72406a36696225fe054c2b2a4f62e35ec4b835450d01053fa4b4f0ca5a3bf6bf6110c66e8e4204a5e1c",
-  code: "0x3ecebec0ef366cda2675",
-  display: "7V7B-XG7F-6SPD-M9KN",
-  codeHash: "0x24576afb92b6adc1ef87d8be36c1ffbb2f97e03c17f6353b4a4ad3de821202b2",
+    "0x269d9477664c22a2e5af12a319cebcdb9a00664981be6178e1dead06db5cbf7905d47846a927db8661b57a4495930d8461ad1fb3710d8639162a0b93bf9cf6511c",
+  code: "0xddd86fb0464ee6778937",
+  display: "VQC6-ZC26-9VK7-F29Q",
+  codeHash: "0xb58a2162f347185241ae09f0fdb676b61ab0c7544e9e92ba4cd0266634d0a4c1",
 };
 
 const message = (salt: string) =>
-  `Fides delivery code\n\nOrder key: ${salt}\n\nSigning is free and moves no money. Keep this code private until you have checked your item.`;
+  `Fides delivery code\n\nOrder key: ${salt}\n\nSigning is free and moves no money. Keep this code private until you have checked your item.\n\nIf any site other than Fides checkout or your own Fides order page asks you to sign this, it is trying to steal your order.`;
 
 const crockford = (code: string) => {
   const A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
