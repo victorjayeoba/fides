@@ -11,6 +11,14 @@ export function relayer(): Wallet | null {
 
 let queue: Promise<unknown> = Promise.resolve();
 
+/** How long a relayer send waits for its confirmation before giving up (and freeing the queue). */
+export const CONFIRM_TIMEOUT_MS = 60_000;
+
+/** The 502 sentence for a send that wasn't confirmed in time. */
+export const isTimeout = (error: unknown) => (error as { code?: string })?.code === "TIMEOUT";
+export const TIMEOUT_SENTENCE =
+  "The network didn't confirm in time. It may still go through: check the order again in a minute.";
+
 /** Runs one relayer send at a time, so two requests never pick the same nonce. */
 export function sendSerial(send: () => Promise<Hex>): Promise<Hex> {
   const run = queue.then(send, send);
@@ -23,7 +31,8 @@ const hits = new Map<string, number[]>();
 
 /** True when `ip` made more than `limit` calls to `bucket` in the last minute (this call included). */
 export function rateLimited(bucket: string, req: Request, limit: number): boolean {
-  const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip") ?? "local").split(",")[0].trim();
+  // Vercel sets x-real-ip to the client address; a client can prepend fake entries to x-forwarded-for.
+  const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
   const key = `${bucket}:${ip}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
