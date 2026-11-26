@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Loader2 } from "lucide-react";
 
@@ -11,10 +11,10 @@ import { CHAIN } from "@/lib/chain/config";
 import { actions, ensureAllowance, signCodeMessage } from "@/lib/chain/write";
 import { deriveCode, hashCode, newSalt } from "@/lib/code";
 import { duration, qie, qusdc, qusdcText } from "@/lib/format";
-import type { Hex, ListingView } from "@/lib/types";
+import type { Address, Hex, ListingView } from "@/lib/types";
 import { useBalances } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
-import { QIE_WALLET_URL, useWallet, walletActions } from "@/lib/wallet";
+import { QIE_WALLET_URL, getWallet, useWallet, walletActions } from "@/lib/wallet";
 
 /** About five orders' worth of gas at QIE's 1.125 gwei. */
 const MIN_FEE_WEI = 10n ** 15n;
@@ -36,6 +36,7 @@ function ExtLink({ href, children }: { href: string; children: React.ReactNode }
 }
 
 type Row = { title: string; done: boolean; detail?: React.ReactNode; action?: React.ReactNode };
+type DeliveryCode = { salt: Hex; codeHash: Hex; address: Address };
 
 /** Checkout step list: connect → network → fees → QUSDC → approve → delivery code → pay. */
 export function Checkout({ listing, sellerName }: { listing: ListingView; sellerName: string }) {
@@ -43,7 +44,13 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
   const wallet = useWallet();
   const { balances, reload } = useBalances();
   const tx = useTx();
-  const [code, setCode] = useState<{ salt: Hex; codeHash: Hex } | null>(null);
+  // The code is bound to the wallet that signed it, and used for one placeOrder attempt only: a fresh salt each time.
+  const [code, setCodeState] = useState<DeliveryCode | null>(null);
+  const codeRef = useRef<DeliveryCode | null>(null);
+  const setCode = (c: DeliveryCode | null) => {
+    codeRef.current = c;
+    setCodeState(c);
+  };
   const [signing, setSigning] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
 
@@ -55,11 +62,15 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
   const funds = !!balances && BigInt(balances.qusdc6) >= price;
   const approved = !!balances && BigInt(balances.allowance6) >= price;
   const checking = onQie && !balances;
+  const codeReady = !!code && code.address === wallet.address;
 
   const createCode = async () => {
     setSigning(true);
     setSignError(null);
+    setCode(null);
+    const address = wallet.address;
     try {
+      if (!address) throw new Error("Connect your wallet first.");
       const salt = newSalt();
       const c = deriveCode(await signCodeMessage(salt));
       try {
@@ -67,7 +78,7 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
       } catch {
         // storage blocked: the code can still be re-made by signing again on the order page
       }
-      setCode({ salt, codeHash: hashCode(c) });
+      setCode({ salt, codeHash: hashCode(c), address });
     } catch (error) {
       const e = error as { rejected?: boolean; message?: string };
       setSignError(
@@ -90,7 +101,7 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
     });
 
   const pay = () => {
-    if (!code) return;
+    if (!codeReady) return;
     tx.start({
       title: `Pay ${qusdcText(price)}`,
       summary: [
@@ -98,14 +109,21 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
         `${qusdcText(price)} of their bond is locked for you`,
         `Delivered within ${duration(listing.deliveryWindow)}, or you claim it back`,
       ],
-      run: () =>
-        actions.placeOrder({
+      // Reads the code at run time, so "Try again" never resubmits a salt that already reached the chain.
+      run: async () => {
+        const c = codeRef.current;
+        if (!c || c.address !== getWallet().address)
+          return { ok: false, error: "Create your delivery code again before paying." };
+        const r = await actions.placeOrder({
           listingId: listing.id,
           price6: price,
           deliveryWindow: listing.deliveryWindow,
-          salt: code.salt,
-          codeHash: code.codeHash,
-        }),
+          salt: c.salt,
+          codeHash: c.codeHash,
+        });
+        if (r.hash) setCode(null); // it reached the chain (paid or reverted): never reuse this code
+        return r;
+      },
       onDone: (r) => router.push(r.orderId ? `/o/${r.orderId}` : "/orders"),
     });
   };
@@ -185,15 +203,17 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
     },
     {
       title: "Create your delivery code",
-      done: !!code,
-      detail: code ? (
+      done: codeReady,
+      detail: codeReady ? (
         "Ready. You'll see it on your order page."
+      ) : code ? (
+        <span className="text-destructive">You switched wallets. Create your delivery code again.</span>
       ) : signError ? (
         <span className="text-destructive">{signError}</span>
       ) : (
         "Your wallet signs a message. Free, and it moves no money."
       ),
-      action: code ? undefined : (
+      action: codeReady ? undefined : (
         <button
           type="button"
           disabled={!approved || signing || own}
@@ -207,7 +227,7 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
     },
   ];
 
-  const ready = onQie && fees && funds && approved && !!code && !own;
+  const ready = onQie && fees && funds && approved && codeReady && !own;
 
   return (
     <div className="grid gap-4">
