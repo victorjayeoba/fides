@@ -1,27 +1,14 @@
 // POST /api/relay/confirm { orderId, code } → { hash }. The rider path: our relayer wallet submits the buyer's
 // delivery code, so a rider needs only a phone camera. Everything is checked before any gas is spent.
-import { Contract, Wallet } from "ethers";
+import { Contract } from "ethers";
 import { apiError, handle } from "@/lib/api/respond";
 import abi from "@/lib/chain/abi.json";
 import { ADDRESSES } from "@/lib/chain/config";
 import { errorSentence } from "@/lib/chain/errors";
-import { rawOrders, readProvider } from "@/lib/chain/read";
+import { rawOrders } from "@/lib/chain/read";
+import { rateLimited, relayer, sendSerial } from "@/lib/chain/relayer";
 import { hashCode, parseCode } from "@/lib/code";
 import type { Hex } from "@/lib/types";
-
-const LIMIT = 10; // requests per minute per IP
-// ponytail: in-memory, per server instance; fine at this traffic, move to a shared store if abused
-const hits = new Map<string, number[]>();
-let queue: Promise<unknown> = Promise.resolve(); // one relayer tx at a time, so nonces never collide
-
-function limited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 10_000) hits.clear();
-  return recent.length > LIMIT;
-}
 
 export async function POST(req: Request) {
   return handle(async () => {
@@ -31,12 +18,11 @@ export async function POST(req: Request) {
     const code = (/^0x[0-9a-fA-F]{20}$/.test(raw) ? raw.toLowerCase() : parseCode(raw)) as Hex | null;
     if (!Number.isSafeInteger(orderId) || orderId < 1 || !code)
       return apiError(400, "bad_request", "Send the order number and its 16-character delivery code.");
+    if (rateLimited("relay", req, 10))
+      return apiError(429, "rate_limited", "Too many tries. Wait a minute and try again.");
 
-    const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip") ?? "local").split(",")[0].trim();
-    if (limited(ip)) return apiError(429, "rate_limited", "Too many tries. Wait a minute and try again.");
-
-    const key = process.env.RELAYER_PRIVATE_KEY;
-    if (!key)
+    const wallet = relayer();
+    if (!wallet)
       return apiError(
         503,
         "relay_unconfigured",
@@ -50,17 +36,14 @@ export async function POST(req: Request) {
     if (hashCode(code) !== order.codeHash.toLowerCase())
       return apiError(400, "wrong_code", "That delivery code doesn't match this order. Check the code and try again.");
 
-    const send = async () => {
-      const fides = new Contract(ADDRESSES.fides, abi, new Wallet(key, readProvider()));
-      const tx = await fides.confirmDelivery(orderId, code);
-      const receipt = await tx.wait(1);
-      if (!receipt || receipt.status !== 1) throw new Error("The delivery confirmation reverted.");
-      return tx.hash as Hex;
-    };
-    const run = queue.then(send, send);
-    queue = run.catch(() => undefined);
     try {
-      return Response.json({ hash: await run });
+      const hash = await sendSerial(async () => {
+        const tx = await new Contract(ADDRESSES.fides, abi, wallet).confirmDelivery(orderId, code);
+        const receipt = await tx.wait(1);
+        if (!receipt || receipt.status !== 1) throw new Error("The delivery confirmation reverted.");
+        return tx.hash as Hex;
+      });
+      return Response.json({ hash });
     } catch (error) {
       return apiError(502, "relay_failed", errorSentence(error));
     }
