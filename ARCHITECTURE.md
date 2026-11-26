@@ -275,7 +275,9 @@ The browser flow has its own test: `web/e2e/flow.ts` drives the real app in Chro
     hopeless, and every wrong guess is a failed transaction the guesser pays for. Our relayer checks the hash
     before sending, so it never spends gas on a wrong code.
 12. **Is the code stored anywhere?** No. Only its hash is on-chain. The buyer's wallet re-creates it by signing
-    the same message. The QR puts it after the `#` in the URL, which browsers don't send to servers.
+    the same message. The QR puts it after the `#` in the URL, which browsers don't send to servers. The code
+    reaches our server only when the rider presses Confirm. At that moment it goes on-chain anyway, so the
+    relayer learns nothing secret.
 13. **What if the seller raises the price while I'm paying?** The buyer's transaction carries the price they saw.
     If it no longer matches, the order fails with `TermsChanged` instead of charging more.
 14. **Why is there no database?** Everything that matters is in the contract: bonds, listings, orders and each
