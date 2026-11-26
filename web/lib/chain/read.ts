@@ -2,6 +2,7 @@
 // Reads Fides over JSON-RPC with ethers and returns lib/types.ts shapes. Multicall3 isn't on QIE, so batches go
 // through the contract's own batch views, and ethers groups same-tick calls into one JSON-RPC batch (QIE accepts them).
 
+import https from "node:https";
 import { Contract, FetchRequest, Interface, JsonRpcProvider, getAddress, isAddress, type Log } from "ethers";
 import { ADDRESSES, CHAIN, FIDES_DEPLOY_BLOCK } from "@/lib/chain/config";
 import { lookupNameSafe, normalizeName, resolveName } from "@/lib/names";
@@ -32,15 +33,18 @@ const addr = (a: string) => getAddress(a) as Address;
 
 // ── provider with fallback ────────────────────────────────────────────────────────────────────
 
+// IPv4 only: the QIE RPC hosts can take 4-10 s to answer AAAA lookups, which stalls every new connection.
+const ipv4 = new https.Agent({ keepAlive: true, family: 4 });
 const providers = CHAIN.rpcUrls.map((url) => {
   const req = new FetchRequest(url);
   req.timeout = 15_000;
+  if (url.startsWith("https:")) req.getUrlFunc = FetchRequest.createGetUrlFunc({ agent: ipv4 });
   return new JsonRpcProvider(req, CHAIN.id, { staticNetwork: true });
 });
 let current = 0;
 
 /** Runs `fn` on the current RPC; on a network-level failure moves on to the next URL. Reverts are not retried. */
-async function rpc<T>(fn: (p: JsonRpcProvider) => Promise<T>): Promise<T> {
+export async function rpc<T>(fn: (p: JsonRpcProvider) => Promise<T>): Promise<T> {
   let last: unknown;
   for (let i = 0; i < providers.length; i++) {
     const idx = (current + i) % providers.length;

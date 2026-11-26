@@ -60,6 +60,10 @@ export function explain(name: string, args: readonly unknown[] = []): string {
     case "Error": {
       // require(...) strings, e.g. from an older ERC-20
       const text = String(args[0] ?? "");
+      if (/EXCESSIVE_INPUT_AMOUNT/.test(text))
+        return "The QIE price moved more than 2 %. Get a new quote and try again.";
+      if (/EXPIRED/.test(text)) return "The swap took too long and expired. Try again.";
+      if (/INSUFFICIENT_LIQUIDITY/.test(text)) return "QIEDEX doesn't have enough QUSDC for that amount right now.";
       if (/balance/i.test(text)) return "Not enough QUSDC in this wallet.";
       if (/allowance/i.test(text)) return "Fides isn't approved to move that much QUSDC yet. Approve it first.";
       return `The transaction was rejected: ${text}`;
