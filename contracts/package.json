@@ -1,0 +1,19 @@
+{
+  "name": "fides-contracts",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "abi": "hardhat run scripts/export-abi.ts",
+    "node": "hardhat node --hostname 127.0.0.1 --port 8545",
+    "seed": "hardhat run scripts/dev-seed.ts --network localhost"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "5.0.0",
+    "@openzeppelin/contracts": "5.4.0",
+    "hardhat": "2.29.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}
