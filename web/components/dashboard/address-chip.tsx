@@ -25,7 +25,7 @@ export function useCopy() {
 /** Address with copy button and explorer link. */
 export function AddressChip({ address, you, className }: { address: string; you?: boolean; className?: string }) {
   const { copied, copy } = useCopy();
-  const icon = "grid size-8 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground";
+  const icon = "grid size-11 place-items-center rounded sm:size-8 text-muted-foreground hover:bg-muted hover:text-foreground";
   return (
     <span className={cn("inline-flex items-center gap-0.5", className)}>
       {you && <span className="mr-1 text-muted-foreground">you</span>}

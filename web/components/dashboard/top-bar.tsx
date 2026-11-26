@@ -20,7 +20,7 @@ function NetworkPill() {
       <button
         type="button"
         onClick={() => void walletActions.switchNetwork()}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive/10 px-3 text-xs text-destructive transition-colors hover:bg-destructive/15"
+        className="inline-flex h-11 items-center gap-1.5 rounded-full bg-destructive/10 px-3 text-xs text-destructive transition-colors hover:bg-destructive/15 md:h-9"
       >
         <AlertTriangle aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
         <span className="hidden sm:inline">Wrong network ·</span> Switch
@@ -46,7 +46,7 @@ function WalletControl() {
 
   if (status === "connecting") {
     return (
-      <span className={cn(buttonVariants({ size: "sm" }), "pointer-events-none h-9 opacity-80")} aria-live="polite">
+      <span className={cn(buttonVariants({ size: "sm" }), "pointer-events-none h-11 opacity-80 md:h-9")} aria-live="polite">
         <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
         <span className="hidden sm:inline">Connecting…</span>
       </span>
@@ -55,7 +55,7 @@ function WalletControl() {
 
   if (status === "no-wallet") {
     return (
-      <a href={QIE_WALLET_URL} target="_blank" rel="noreferrer" className={cn(buttonVariants({ size: "sm" }), "h-9")}>
+      <a href={QIE_WALLET_URL} target="_blank" rel="noreferrer" className={cn(buttonVariants({ size: "sm" }), "h-11 md:h-9")}>
         Get QIE Wallet
         <span className="sr-only">(opens in a new tab)</span>
       </a>
@@ -63,7 +63,7 @@ function WalletControl() {
   }
 
   return (
-    <button type="button" onClick={() => walletActions.openPicker()} className={cn(buttonVariants({ size: "sm" }), "h-9")}>
+    <button type="button" onClick={() => walletActions.openPicker()} className={cn(buttonVariants({ size: "sm" }), "h-11 md:h-9")}>
       Connect
     </button>
   );
@@ -78,7 +78,7 @@ export function TopBar({ dashboard }: { dashboard?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-14 max-w-[1320px] items-center gap-6 px-4 sm:px-6">
-        <Link href="/" aria-label="Fides home" className="shrink-0">
+        <Link href="/" aria-label="Fides home" className="inline-flex h-11 shrink-0 items-center">
           <Logo size="sm" />
         </Link>
 

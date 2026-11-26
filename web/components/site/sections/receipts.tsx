@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { TxCard } from "@/components/site/fragments/tx-card";
 import { Reveal } from "@/components/site/reveal";
 import { SectionHeading } from "@/components/site/section-heading";
+import { CHAIN } from "@/lib/chain/config";
 import type { ActivityItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ export function Receipts() {
           />
           <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-green motion-safe:animate-live" />
-            Live on QIE Mainnet
+            Live on {CHAIN.name}
           </span>
         </Reveal>
 

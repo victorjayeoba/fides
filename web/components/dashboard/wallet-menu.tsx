@@ -31,7 +31,7 @@ export function WalletMenu() {
       <DropdownMenuTrigger
         className={cn(
           mono,
-          "inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background pr-2 pl-3 text-xs transition-colors outline-none hover:border-foreground/40 data-[state=open]:border-foreground/40",
+          "inline-flex h-11 items-center gap-1.5 rounded-full border md:h-9 border-border bg-background pr-2 pl-3 text-xs transition-colors outline-none hover:border-foreground/40 data-[state=open]:border-foreground/40",
         )}
       >
         <span

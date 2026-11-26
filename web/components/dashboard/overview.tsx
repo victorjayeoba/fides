@@ -90,7 +90,7 @@ export function Overview() {
         title="Overview"
         description={sellerLabel(seller.name, address)}
         actions={
-          <Link href={path} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+          <Link href={path} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
             View your page
             <ArrowRight aria-hidden="true" />
           </Link>
@@ -139,7 +139,7 @@ export function Overview() {
                     <Link
                       href={item.href}
                       {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}
-                      className="inline-flex h-9 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs hover:bg-muted"
+                      className="inline-flex h-11 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs hover:bg-muted"
                     >
                       {item.action}
                       {ext && <ArrowUpRight aria-hidden="true" strokeWidth={1.75} className="size-3" />}
@@ -165,7 +165,7 @@ export function Overview() {
               <button
                 type="button"
                 onClick={() => void copy(link)}
-                className={cn(buttonVariants(), "h-10")}
+                className={cn(buttonVariants(), "h-11")}
               >
                 {copied ? "Copied" : "Copy link"}
               </button>
@@ -173,7 +173,7 @@ export function Overview() {
                 href={`https://wa.me/?text=${encodeURIComponent(`Order from me on Fides, my bond covers you: ${link}`)}`}
                 target="_blank"
                 rel="noreferrer"
-                className={cn(buttonVariants({ variant: "outline" }), "h-10")}
+                className={cn(buttonVariants({ variant: "outline" }), "h-11")}
               >
                 WhatsApp
                 <span className="sr-only">(opens in a new tab)</span>
