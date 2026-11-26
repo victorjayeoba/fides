@@ -30,3 +30,6 @@ notes/
 .DS_Store
 Thumbs.db
 *.code-workspace
+
+# playwright MCP screenshots
+.playwright-mcp/
