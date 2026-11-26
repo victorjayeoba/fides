@@ -1,4 +1,4 @@
-import { Inbox, LayoutGrid, Plus, Rows3, Store, type LucideIcon } from "lucide-react";
+import { Landmark, LayoutGrid, Package, Plus, ScanLine, Tag, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -6,18 +6,18 @@ export interface NavItem {
   icon: LucideIcon;
   /** Only highlight on an exact match (the Overview root). */
   exact?: boolean;
-  /** Shows the incoming-offers count badge. */
-  badge?: "incomingOffers";
 }
 
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid, exact: true },
-  { href: "/dashboard/repos", label: "Repos", icon: Rows3 },
-  { href: "/dashboard/offers", label: "Offers", icon: Inbox, badge: "incomingOffers" },
-  { href: "/dashboard/market", label: "Market", icon: Store },
+  { href: "/dashboard/orders", label: "Orders", icon: Package },
+  { href: "/dashboard/listings", label: "Listings", icon: Tag },
+  { href: "/dashboard/bond", label: "Bond", icon: Landmark },
+  { href: "/dashboard/scan", label: "Scan", icon: ScanLine },
 ];
 
-export const newRepoItem: NavItem = { href: "/dashboard/new", label: "New repo", icon: Plus };
+/** Opens the New listing dialog on the Listings page. */
+export const newListingItem: NavItem = { href: "/dashboard/listings?new=1", label: "New listing", icon: Plus };
 
 export const isActive = (pathname: string, item: NavItem) =>
   item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
