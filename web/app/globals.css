@@ -1,0 +1,184 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Light-only by design. `dark:` utilities only apply under a `.dark` ancestor, which we never set,
+   so shadcn components don't flip on a dark OS. */
+@custom-variant dark (&:is(.dark *));
+
+/* Latera palette (docs/UI.md §4): pure white, Ramp-style black and yellow, green as brand accent. */
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: #0c0a08;
+  --card: #ffffff;
+  --card-foreground: #0c0a08;
+  --popover: #ffffff;
+  --popover-foreground: #0c0a08;
+  --primary: #1a1919;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f6f4;
+  --secondary-foreground: #0c0a08;
+  --muted: #f6f6f4;
+  --muted-foreground: #6b6a66;
+  --accent: #f6f6f4;
+  --accent-foreground: #0c0a08;
+  --destructive: #b3261e;
+  --border: #e9e8e4;
+  --input: #e9e8e4;
+  --ring: #0b7a48;
+
+  --yellow: #e4f222;
+  --yellow-hover: #d6e412;
+  --green: #0b7a48;
+  --green-soft: #e3f3ea;
+  --open: #2459c9;
+  --open-soft: #eaf0fb;
+  --offered: #a15c07;
+  --offered-soft: #fbf1e3;
+
+  --chart-1: #0b7a48;
+  --chart-2: #1a1919;
+  --chart-3: #e4f222;
+  --chart-4: #2459c9;
+  --chart-5: #a15c07;
+  --sidebar: #f6f6f4;
+  --sidebar-foreground: #0c0a08;
+  --sidebar-primary: #1a1919;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ecebe7;
+  --sidebar-accent-foreground: #0c0a08;
+  --sidebar-border: #e9e8e4;
+  --sidebar-ring: #0b7a48;
+}
+
+@theme inline {
+  --font-sans:
+    var(--font-inter-tight), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-yellow: var(--yellow);
+  --color-yellow-hover: var(--yellow-hover);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-open: var(--open);
+  --color-open-soft: var(--open-soft);
+  --color-offered: var(--offered);
+  --color-offered-soft: var(--offered-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+
+  /* "Live" dot: a soft green ring that pulses outward. */
+  --animate-live: live 2s ease-out infinite;
+  @keyframes live {
+    0% {
+      box-shadow: 0 0 0 0 rgb(11 122 72 / 0.45);
+    }
+    70% {
+      box-shadow: 0 0 0 7px rgb(11 122 72 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(11 122 72 / 0);
+    }
+  }
+
+  /* Receipts marquee: the row holds its list twice, so sliding half its width loops seamlessly. */
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-marquee-reverse: marquee-reverse 48s linear infinite;
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes marquee-reverse {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+  }
+  /* Tailwind 4 resets buttons to the default cursor: give every clickable control the hand again. */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  [role="button"],
+  [role="tab"],
+  [role="link"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+  :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], input, select):is(
+      :disabled,
+      [aria-disabled="true"],
+      [data-disabled]
+    ) {
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,77 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { motion, type Variants } from "motion/react";
+
+import { buttonVariants } from "@/components/ui/button";
+
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
+};
+
+const rise: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
+};
+
+/** Landing hero: pill, headline, lede, calls to action, then the product screenshot passed as children. */
+export function Hero({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="px-6 pt-14 pb-16 text-center sm:pt-22 sm:pb-24">
+      <motion.div variants={stagger} initial="hidden" animate="show" className="mx-auto max-w-[1260px]">
+        <motion.span
+          variants={rise}
+          className="inline-flex h-[30px] items-center gap-2 rounded-full border border-border px-3 text-[13px]"
+        >
+          <span aria-hidden="true" className="size-[7px] rounded-full bg-green motion-safe:animate-live" />
+          Live on Hedera Testnet
+        </motion.span>
+
+        <motion.h1
+          variants={rise}
+          className="mx-auto mt-6 text-[clamp(40px,5vw,68px)] leading-[1.02] font-normal tracking-[-0.018em] text-balance"
+        >
+          Borrow cash against your bonds.
+        </motion.h1>
+
+        <motion.p
+          variants={rise}
+          className="mx-auto mt-[22px] max-w-[54ch] text-[17px] leading-normal text-balance text-muted-foreground sm:text-[19px]"
+        >
+          Put up tokenized bonds and get USDC in seconds. On the due date, repayment runs automatically and your bonds
+          come back to you.
+        </motion.p>
+
+        <motion.div
+          variants={rise}
+          className="mt-[34px] flex flex-col items-center justify-center gap-[18px] sm:flex-row sm:gap-7"
+        >
+          <Link
+            href="/dashboard"
+            className={buttonVariants({ variant: "yellow", size: "lg", className: "w-full sm:w-auto" })}
+          >
+            Open dashboard
+            <ArrowRight aria-hidden="true" />
+          </Link>
+          <Link
+            href="#proof"
+            className="border-b border-border pb-0.5 text-base transition-colors hover:border-foreground"
+          >
+            See live proof →
+          </Link>
+        </motion.div>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto mt-12 max-w-[1200px] sm:mt-18"
+      >
+        {children}
+      </motion.div>
+    </section>
+  );
+}

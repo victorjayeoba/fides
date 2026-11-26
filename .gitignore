@@ -1,0 +1,32 @@
+﻿# secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# deps and builds
+node_modules/
+.next/
+.vercel/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# hardhat
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+contracts/coverage/
+contracts/coverage.json
+contracts/deployments/localhost.json
+
+# e2e output
+web/e2e/out/
+
+# private planning notes
+notes/
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.code-workspace
