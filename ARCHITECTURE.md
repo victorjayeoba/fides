@@ -79,8 +79,9 @@ Each seller has a record (`Seller` struct):
 
 ### Listings
 
-- **`createListing(price, window, title, media)`**: a product with a fixed price and a **delivery window**, the
-  time the seller has to deliver after payment (5 minutes to 60 days). The title is 1 to 80 bytes and the optional
+- **`createListing(price, window, title, media)`**: a product with a fixed price (at least 0.10 QUSDC, `BadPrice`)
+  and a **delivery window**, the time the seller has to deliver after payment (5 minutes to 60 days). The minimum
+  price exists because below 0.10 the 1 % fee rounds to zero, and fake "delivered" records would cost nothing. The title is 1 to 80 bytes and the optional
   image URL at most 200 bytes (`TextTooLong`). A seller can list before bonding, but nobody can buy until the
   bond covers the price.
 - **`updateListing(id, price, window, active)`**: seller only (`NotSeller`). Changes the price, the window and
@@ -94,7 +95,9 @@ Each seller has a record (`Seller` struct):
 2. **`price` and `window` equal the listing's current values**, otherwise `TermsChanged`. The buyer's wallet
    sends the price they saw. If the seller raised the price while the buyer's transaction was waiting, the
    order fails instead of charging more.
-3. The buyer isn't the seller (`OwnListing`) and `codeHash` isn't zero (`BadCodeHash`).
+3. The buyer isn't the seller (`OwnListing`), `codeHash` isn't zero (`BadCodeHash`), and that code hash has
+   never been used by any order (`CodeUsed`). One code, one order, forever: otherwise a retried checkout could
+   create two orders with the same code, and revealing it for one would deliver both.
 4. **The coverage rule:** the seller's free bond must be at least the price, otherwise
    `NotCovered(free, price)`. This is the one rule that makes Fides work: the total of all open orders can never
    be more than the bond, so every open order is fully backed.
@@ -146,9 +149,12 @@ The code is what proves delivery. It is never stored anywhere: not on the chain,
 
 1. **Salt.** At checkout the browser makes 32 random bytes (`crypto.getRandomValues`). This is the order key.
 2. **Signature.** The buyer's wallet signs a fixed message containing the salt:
-   `Fides delivery code / Order key: 0x… / Signing is free and moves no money…`. It's a free `personal_sign`
-   prompt, not a transaction.
-3. **10 bytes.** The code is the first 10 bytes (80 bits) of `keccak256(signature)`. 80 bits is about 10²⁴
+   `Fides delivery code / Order key: 0x… / Signing is free and moves no money… / If any site other than Fides
+   checkout or your own Fides order page asks you to sign this, it is trying to steal your order.` It's a free
+   `personal_sign` prompt, not a transaction. The last line warns buyers about phishing sites that ask for the
+   same signature.
+3. **10 bytes.** The code is the first 10 bytes (80 bits) of `keccak256(signature)`. The signature is normalised
+   first (some wallets write the last byte `v` as 0/1, others as 27/28), so every wallet gets the same code. 80 bits is about 10²⁴
    possibilities, so guessing is hopeless.
 4. **Base32.** For people, the 10 bytes are written as 16 Crockford base32 characters, like
    `7V7B-XG7F-6SPD-M9KN`. Crockford's alphabet has no I, L, O or U, so typing `o` for `0` or `l` for `1` still
