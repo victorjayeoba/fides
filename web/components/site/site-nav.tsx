@@ -15,7 +15,7 @@ export function SiteNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background">
       <div className="mx-auto flex h-16 max-w-[1260px] items-center gap-10 px-6">
-        <Link href="/" aria-label="Fides home">
+        <Link href="/" aria-label="Fides home" className="inline-flex h-11 items-center">
           <Logo />
         </Link>
 
@@ -31,7 +31,7 @@ export function SiteNav() {
           <Link href={DEMO_SELLER_HREF} className={cn(buttonVariants({ variant: "yellow" }), "hidden md:inline-flex")}>
             See a live seller
           </Link>
-          <Link href="/dashboard" className={cn(buttonVariants(), "h-10")}>
+          <Link href="/dashboard" className={cn(buttonVariants(), "h-11 md:h-10")}>
             Start selling
           </Link>
         </div>

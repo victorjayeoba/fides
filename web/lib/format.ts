@@ -36,10 +36,12 @@ export function qie(wei: string | bigint) {
   return `${whole.toLocaleString("en-US")}.${frac}`;
 }
 
-/** 101_468 → "1d 04:11:08" */
+/** 101_468 → "1d 04:11:08"; under a day → "04:11:08". */
 export function countdown(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 86_400)}d ${pad(Math.floor((s % 86_400) / 3_600))}:${pad(Math.floor((s % 3_600) / 60))}:${pad(s % 60)}`;
+  const days = Math.floor(s / 86_400);
+  const hms = `${pad(Math.floor((s % 86_400) / 3_600))}:${pad(Math.floor((s % 3_600) / 60))}:${pad(s % 60)}`;
+  return days > 0 ? `${days}d ${hms}` : hms;
 }
 
 /** "Sat 28 Nov, 14:00" */

@@ -217,7 +217,7 @@ function EditDialog({ listing, onClose, onSaved }: { listing: ListingView; onClo
 function ListingRow({ listing, onEdit, onChanged }: { listing: ListingView; onEdit: () => void; onChanged: () => void }) {
   const tx = useTx();
   const { copied, copy } = useCopy();
-  const small = "inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted";
+  const small = "inline-flex h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted";
 
   return (
     <article className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-xl border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
@@ -298,7 +298,7 @@ export function Listings({ openNew }: { openNew: boolean }) {
         title="Listings"
         description="Each listing has its own pay link. Paste it in a chat or your bio."
         actions={
-          <Button type="button" onClick={() => setCreating(true)} className="h-10">
+          <Button type="button" onClick={() => setCreating(true)} className="h-11">
             <Plus aria-hidden="true" />
             New listing
           </Button>

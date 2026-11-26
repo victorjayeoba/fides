@@ -142,11 +142,15 @@ export default async function SellerPage(props: PageProps<"/s/[handle]">) {
           </h2>
           <ul className="divide-y divide-border rounded-xl border border-border">
             {recent.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                <span className={mono}>#{o.id}</span>
-                <StatusBadge status={o.status} />
-                <span className="text-muted-foreground">placed {ago(o.placedAt)}</span>
-                <Amount value6={o.amount6} className="ml-auto" />
+              <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-sm">
+                <div className="grid min-w-0 gap-1">
+                  <span className="flex items-center gap-2">
+                    <span className={mono}>#{o.id}</span>
+                    <StatusBadge status={o.status} />
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">placed {ago(o.placedAt)}</span>
+                </div>
+                <Amount value6={o.amount6} className="whitespace-nowrap" />
               </li>
             ))}
           </ul>

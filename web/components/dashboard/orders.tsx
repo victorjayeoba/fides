@@ -29,7 +29,7 @@ const empty: Record<OrderStatus, string> = {
   refunded: "No refunds.",
 };
 
-const small = "inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted";
+const small = "inline-flex h-11 items-center md:h-9 gap-1.5 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted";
 
 function Deadline({ o }: { o: OrderView }) {
   if (o.status !== "open") return <span className="text-muted-foreground">—</span>;
@@ -89,7 +89,7 @@ export function Orders() {
               aria-selected={tab === t.status}
               onClick={() => setTab(t.status)}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap transition-colors",
+                "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap transition-colors",
                 tab === t.status ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
               )}
             >
