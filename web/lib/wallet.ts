@@ -5,14 +5,25 @@ import { useSyncExternalStore } from "react";
 import { CHAIN } from "@/lib/chain/config";
 import type { Address } from "@/lib/types";
 
-// Real EIP-1193 wallet (MetaMask) for live mode. Pure store, no dashboard imports, so session.ts and live.ts
-// can both read it without a cycle.
+// Browser wallet store (BUILD-PLAN §7.4). Collects every EIP-6963 wallet; the picker lists QIE Wallet first
+// (rdns "me.qiewallet"), then MetaMask, then the rest. Falls back to window.qie, then window.ethereum.
+// QIE Wallet sets isMetaMask = true, so wallets are named from their EIP-6963 info, never from that flag.
 
 export type WalletStatus = "no-wallet" | "disconnected" | "connecting" | "wrong-network" | "connected";
 
 export interface Eip1193 {
   request(args: { method: string; params?: unknown[] | Record<string, unknown> }): Promise<unknown>;
   on?(event: string, fn: (...args: never[]) => void): void;
+  removeListener?(event: string, fn: (...args: never[]) => void): void;
+}
+
+export interface WalletOption {
+  /** rdns from EIP-6963, or "window.qie" / "window.ethereum" for the fallbacks. */
+  id: string;
+  name: string;
+  /** Data URI from the wallet's own announcement. */
+  icon: string | null;
+  provider: Eip1193;
 }
 
 export interface WalletState {
@@ -20,34 +31,26 @@ export interface WalletState {
   address: Address | null;
   /** The wallet picker dialog is open. */
   pickerOpen: boolean;
-  /** MetaMask's own icon (data URI) from its EIP-6963 announcement, when installed. */
-  icon: string | null;
+  wallets: WalletOption[];
+  /** The wallet in use (connected or being restored). */
+  active: WalletOption | null;
 }
 
-// Latera supports MetaMask only. Other extensions (HashPack, Coinbase, Brave…) can overwrite window.ethereum,
-// so find MetaMask through EIP-6963 announcements and fall back to window.ethereum only if it is MetaMask.
-const METAMASK_RDNS = ["io.metamask", "io.metamask.flask"];
-let announced: { provider: Eip1193; icon: string } | null = null;
+export const QIE_WALLET_URL = "https://qiewallet.me";
 
-export const ethereum = (): Eip1193 | undefined => {
-  if (typeof window === "undefined") return undefined;
-  if (announced) return announced.provider;
-  const injected = (window as unknown as { ethereum?: Eip1193 & { isMetaMask?: boolean } }).ethereum;
-  return injected?.isMetaMask ? injected : undefined;
-};
+const rank = (w: WalletOption) =>
+  w.id === "me.qiewallet" || w.id.includes("qie") ? 0 : w.id.startsWith("io.metamask") ? 1 : 2;
 
-/** Frozen export used by lib/chain/write.ts: the EIP-1193 provider of the wallet the user connected. */
-export const activeProvider = (): Eip1193 | undefined => ethereum();
-
-const OPT_OUT = "latera.wallet.disconnected";
+const OPT_OUT = "fides.wallet.disconnected";
+const CHOSEN = "fides.wallet.id";
 // The server can't see the wallet: render "connecting" until the browser has checked.
-const SERVER: WalletState = { status: "connecting", address: null, pickerOpen: false, icon: null };
+const SERVER: WalletState = { status: "connecting", address: null, pickerOpen: false, wallets: [], active: null };
 
 let state: WalletState = SERVER;
 let chainId: string | null = null;
 let started = false;
-let discovered = false;
 const listeners = new Set<() => void>();
+const wired = new WeakSet<Eip1193>();
 
 function set(next: Partial<WalletState>) {
   state = { ...state, ...next };
@@ -57,74 +60,99 @@ function set(next: Partial<WalletState>) {
 const statusFor = (address: Address | null): WalletStatus =>
   !address ? "disconnected" : chainId?.toLowerCase() === CHAIN.hexId ? "connected" : "wrong-network";
 
-function optedOut() {
+function store(key: string, value: string | null) {
   try {
-    return window.localStorage.getItem(OPT_OUT) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function setOptOut(on: boolean) {
-  try {
-    if (on) window.localStorage.setItem(OPT_OUT, "1");
-    else window.localStorage.removeItem(OPT_OUT);
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
   } catch {
     // storage blocked: the choice lasts for this page view
   }
 }
 
-async function adopt(accounts: unknown) {
-  const eth = ethereum();
+function read(key: string) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Frozen export used by lib/chain/write.ts: the EIP-1193 provider of the wallet the user connected. */
+export const activeProvider = (): Eip1193 | undefined => state.active?.provider ?? state.wallets[0]?.provider;
+
+async function adopt(wallet: WalletOption, accounts: unknown) {
+  if (state.active?.id !== wallet.id) return;
   const first = Array.isArray(accounts) && typeof accounts[0] === "string" ? accounts[0] : null;
-  if (eth && first) chainId = (await eth.request({ method: "eth_chainId" })) as string;
+  if (first) chainId = (await wallet.provider.request({ method: "eth_chainId" })) as string;
   const address = first ? (first.toLowerCase() as Address) : null;
   set({ address, status: statusFor(address) });
 }
 
-function discover() {
-  window.addEventListener("eip6963:announceProvider", ((event: CustomEvent) => {
-    const { info, provider } = event.detail as { info: { rdns: string; icon: string }; provider: Eip1193 };
-    if (announced || !METAMASK_RDNS.includes(info.rdns)) return;
-    announced = { provider, icon: info.icon };
-    // MetaMask announced after the first check (late injection): start over with it.
-    if (started && state.status === "no-wallet") {
-      started = false;
-      state = { ...state, icon: info.icon };
-      start();
-      listeners.forEach((l) => l());
-    } else state = { ...state, icon: info.icon };
-  }) as EventListener);
-  // Wallets answer synchronously during dispatch, so `announced` is set before start() reads it.
-  window.dispatchEvent(new Event("eip6963:requestProvider"));
+/** Listens to one wallet's events; ignores them unless it is the active wallet. */
+function wire(wallet: WalletOption) {
+  if (wired.has(wallet.provider)) return;
+  wired.add(wallet.provider);
+  wallet.provider.on?.("accountsChanged", ((accounts: string[]) => {
+    if (state.active?.provider === wallet.provider && read(OPT_OUT) !== "1") void adopt(wallet, accounts);
+  }) as (...args: never[]) => void);
+  wallet.provider.on?.("chainChanged", ((id: string) => {
+    if (state.active?.provider !== wallet.provider) return;
+    chainId = id;
+    set({ status: statusFor(state.address) });
+  }) as (...args: never[]) => void);
+}
+
+function addWallet(option: WalletOption) {
+  if (state.wallets.some((w) => w.provider === option.provider || w.id === option.id)) return;
+  const wallets = [...state.wallets, option].sort((a, b) => rank(a) - rank(b));
+  set({ wallets });
+}
+
+/** Silent restore with the remembered wallet (or the first one): eth_accounts never opens a prompt. */
+function restore() {
+  const chosen = read(CHOSEN);
+  const wallet = state.wallets.find((w) => w.id === chosen) ?? state.wallets[0];
+  if (!wallet) return set({ status: "no-wallet", address: null, active: null });
+  if (state.active && state.status !== "no-wallet") return;
+  set({ active: wallet });
+  wire(wallet);
+  if (read(OPT_OUT) === "1") return set({ status: "disconnected", address: null });
+  set({ status: "connecting" });
+  wallet.provider.request({ method: "eth_accounts" }).then(
+    (accounts) => adopt(wallet, accounts),
+    () => set({ status: "disconnected" }),
+  );
 }
 
 function start() {
   if (started || typeof window === "undefined") return;
-  if (!discovered) {
-    discovered = true;
-    discover();
-  }
   started = true;
-  const eth = ethereum();
-  if (!eth) {
-    state = { ...state, status: "no-wallet", address: null };
-    return;
-  }
-  eth.on?.("accountsChanged", ((accounts: string[]) => {
-    if (!optedOut()) void adopt(accounts);
-  }) as (...args: never[]) => void);
-  eth.on?.("chainChanged", ((id: string) => {
-    chainId = id;
-    set({ status: statusFor(state.address) });
-  }) as (...args: never[]) => void);
+  state = { ...state, status: "connecting" };
 
-  if (optedOut()) {
-    state = { ...state, status: "disconnected", address: null };
-    return;
-  }
-  // Silent restore: eth_accounts never opens a prompt.
-  eth.request({ method: "eth_accounts" }).then(adopt, () => set({ status: "disconnected" }));
+  window.addEventListener("eip6963:announceProvider", ((event: CustomEvent) => {
+    const { info, provider } = event.detail as {
+      info: { rdns?: string; name?: string; icon?: string; uuid?: string };
+      provider: Eip1193;
+    };
+    if (!provider?.request) return;
+    const before = state.wallets.length;
+    addWallet({
+      id: info.rdns || info.uuid || info.name || "wallet",
+      name: info.name || "Browser wallet",
+      icon: info.icon || null,
+      provider,
+    });
+    // A wallet announced after the first check (late injection): restore with it.
+    if (before === 0 && state.wallets.length > 0 && state.status === "no-wallet") restore();
+  }) as EventListener);
+  // Wallets answer synchronously during dispatch, so announcements land before the fallbacks below.
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+  const w = window as unknown as { qie?: Eip1193; ethereum?: Eip1193 };
+  if (w.qie?.request) addWallet({ id: "window.qie", name: "QIE Wallet", icon: null, provider: w.qie });
+  if (w.ethereum?.request) addWallet({ id: "window.ethereum", name: "Browser wallet", icon: null, provider: w.ethereum });
+
+  restore();
 }
 
 export function getWallet(): WalletState {
@@ -142,38 +170,40 @@ export function useWallet() {
 }
 
 export const walletActions = {
-  /** Every "Connect wallet" button opens the picker; choosing MetaMask there calls connect(). */
+  /** Every "Connect wallet" button opens the picker; choosing a wallet there calls connect(id). */
   openPicker() {
     set({ pickerOpen: true });
   },
   closePicker() {
     set({ pickerOpen: false });
   },
-  async connect() {
+  async connect(id?: string) {
+    const wallet = state.wallets.find((w) => w.id === id) ?? state.active ?? state.wallets[0];
     set({ pickerOpen: false });
-    const eth = ethereum();
-    if (!eth) return set({ status: "no-wallet" });
-    setOptOut(false);
-    set({ status: "connecting" });
+    if (!wallet) return set({ status: "no-wallet" });
+    store(OPT_OUT, null);
+    store(CHOSEN, wallet.id);
+    wire(wallet);
+    set({ active: wallet, status: "connecting", address: null });
     try {
-      await adopt(await eth.request({ method: "eth_requestAccounts" }));
+      await adopt(wallet, await wallet.provider.request({ method: "eth_requestAccounts" }));
     } catch {
-      set({ status: "disconnected", address: null });
+      if (state.active?.id === wallet.id) set({ status: "disconnected", address: null });
     }
   },
   cancelConnect() {
     set({ status: "disconnected", address: null });
   },
   disconnect() {
-    setOptOut(true);
+    store(OPT_OUT, "1");
     set({ status: "disconnected", address: null });
-    // MetaMask supports dropping the site permission; other wallets just stay opted out locally.
-    ethereum()
+    // Some wallets support dropping the site permission; the rest just stay opted out locally.
+    activeProvider()
       ?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] })
       .catch(() => {});
   },
   async switchNetwork() {
-    const eth = ethereum();
+    const eth = activeProvider();
     if (!eth) return;
     try {
       await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.hexId }] });
@@ -193,6 +223,12 @@ export const walletActions = {
           ],
         })
         .catch(() => {});
+    }
+    // Some wallets switch without emitting chainChanged: re-read.
+    const wallet = state.active;
+    if (wallet) {
+      chainId = (await wallet.provider.request({ method: "eth_chainId" }).catch(() => chainId)) as string | null;
+      set({ status: statusFor(state.address) });
     }
   },
 };

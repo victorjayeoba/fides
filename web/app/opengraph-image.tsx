@@ -1,7 +1,9 @@
 import { ImageResponse } from "next/og";
 
-// Link preview card for shares (X, Slack, WhatsApp, Telegram…). Next wires og:image / twitter:image from this file.
-export const alt = "Latera: borrow cash against your bonds, settled on Hedera";
+import { OgMark } from "@/components/site/logo";
+
+// Link preview card for shares (WhatsApp, X, Telegram…). Next wires og:image / twitter:image from this file.
+export const alt = "Fides: sell with money behind your name, on QIE Mainnet";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,28 +23,20 @@ export default function OpengraphImage() {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <svg width="64" height="64" viewBox="0 0 28 28">
-          <clipPath id="r">
-            <rect width="28" height="28" rx="6" />
-          </clipPath>
-          <g clipPath="url(#r)">
-            <rect width="28" height="28" fill="#0B7A48" />
-            <path d="M28 0V28H0Z" fill="#0C0A08" />
-            <path d="M-2 30L30-2" stroke="#FFFFFF" strokeWidth="2.4" />
-          </g>
-        </svg>
-        <div style={{ fontSize: 48, letterSpacing: "-0.03em" }}>latera</div>
+        <OgMark px={64} />
+        <div style={{ fontSize: 48, letterSpacing: "-0.03em" }}>fides</div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ fontSize: 84, lineHeight: 1.02, letterSpacing: "-0.02em" }}>Borrow cash against your bonds.</div>
+        <div style={{ fontSize: 84, lineHeight: 1.02, letterSpacing: "-0.02em" }}>Sell with money behind your name.</div>
         <div style={{ fontSize: 34, color: "#6b6a66", lineHeight: 1.3 }}>
-          Tokenized-bond repos in USDC. Collateral locked in ATS holds, repayment executed by Hedera at maturity.
+          Sellers lock QUSDC behind their .qie name. If an order doesn&apos;t arrive, the buyer is paid back from the
+          bond.
         </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "flex-start", gap: 14, fontSize: 24 }}>
-        {["Hedera testnet", "Asset Tokenization Studio", "Circle USDC", "Scheduled settlement"].map((t) => (
+        {["QIE Mainnet", "QUSDC bonds", ".qie names", "Delivery codes"].map((t) => (
           <div
             key={t}
             style={{

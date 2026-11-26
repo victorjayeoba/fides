@@ -3,21 +3,13 @@ import { ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/site/reveal";
 import { cn } from "@/lib/utils";
 
-// Text wordmarks, not copied logos (docs/LANDING.md §2.4).
+// Text wordmarks, not copied logos. Only the QIE products Fides really uses.
 const stack = [
-  { name: "Hedera", role: "Network", href: "https://hedera.com" },
-  {
-    name: "Asset Tokenization Studio",
-    role: "Bonds & compliance",
-    href: "https://hedera.com/product/asset-tokenization-studio/",
-  },
-  {
-    name: "Schedule Service",
-    role: "Automatic repayment",
-    href: "https://docs.hedera.com/evm/hedera-services/system-contracts/schedule-service",
-  },
-  { name: "USDC", role: "Cash leg", href: "https://www.circle.com/usdc" },
-  { name: "HashScan", role: "Public proof", href: "https://hashscan.io/testnet" },
+  { name: "QIE Mainnet", role: "Network", href: "https://mainnet.qie.digital" },
+  { name: "QIE ID", role: ".qie names", href: "https://id.qie.digital" },
+  { name: "QUSDC", role: "Bonds & payments", href: "https://dex.qie.digital" },
+  { name: "QIE Wallet", role: "Connect & sign", href: "https://qiewallet.me" },
+  { name: "QIEDEX", role: "Get QUSDC", href: "https://dex.qie.digital" },
 ];
 
 export function BuiltOn() {
@@ -25,7 +17,7 @@ export function BuiltOn() {
     <section aria-labelledby="built-on-title" className="px-6">
       <Reveal className="mx-auto max-w-[1200px]">
         <h2 id="built-on-title" className="text-center text-xs tracking-[.08em] text-muted-foreground uppercase">
-          Built on Hedera infrastructure
+          Built on QIE
         </h2>
 
         <ul className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-5">

@@ -1,13 +1,52 @@
-// Display helpers for the dashboard. Client-only callers: dates use the viewer's time zone.
+// Display helpers. Amounts arrive as QUSDC 6-dp integer strings; times as unix seconds (lib/types.ts).
+// Dates use the viewer's time zone, so call them from client components (or accept server time on SSR).
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** 9705.882 → "9,705.88" */
-export const usd = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** "40000000" → "40.00"; keeps sub-cent digits when they exist ("0.015"). Never rounds money away. */
+export function qusdc(amount6: string | bigint | number) {
+  const v = BigInt(amount6);
+  const neg = v < 0n;
+  const abs = neg ? -v : v;
+  const whole = (abs / 1_000_000n).toLocaleString("en-US");
+  let frac = (abs % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
+  if (frac.length < 2) frac = frac.padEnd(2, "0");
+  return `${neg ? "-" : ""}${whole}.${frac}`;
+}
 
-/** 4.25 → "4.25 %" */
-export const pct = (n: number) => `${n.toFixed(2)} %`;
+/** "40.00 QUSDC" */
+export const qusdcText = (amount6: string | bigint | number) => `${qusdc(amount6)} QUSDC`;
+
+/** User input "40", "40.5", "1,000.25" → 6-dp bigint, or null if it isn't a positive amount with ≤ 6 decimals. */
+export function parseQusdc(text: string): bigint | null {
+  const t = text.trim().replace(/,/g, "");
+  if (!/^\d+(\.\d{0,6})?$/.test(t) && !/^\.\d{1,6}$/.test(t)) return null;
+  const [w = "0", f = ""] = t.split(".");
+  const v = BigInt(w || "0") * 1_000_000n + BigInt(f.padEnd(6, "0") || "0");
+  return v > 0n ? v : null;
+}
+
+/** Native QIE wei → "1.2345" (4 dp, truncated). */
+export function qie(wei: string | bigint) {
+  const v = BigInt(wei);
+  const whole = v / 10n ** 18n;
+  const frac = ((v % 10n ** 18n) / 10n ** 14n).toString().padStart(4, "0");
+  return `${whole.toLocaleString("en-US")}.${frac}`;
+}
+
+/** 101_468 → "1d 04:11:08" */
+export function countdown(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 86_400)}d ${pad(Math.floor((s % 86_400) / 3_600))}:${pad(Math.floor((s % 3_600) / 60))}:${pad(s % 60)}`;
+}
+
+/** "Sat 28 Nov, 14:00" */
+export function deadlineText(unix: number) {
+  const d = new Date(unix * 1000);
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 /** "12 Oct 2026, 14:09" */
 export function dateTime(unix: number) {
@@ -15,41 +54,41 @@ export function dateTime(unix: number) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** "12 Oct" */
-export function dayMonth(unix: number) {
+/** "Sep 2026" */
+export function monthYear(unix: number) {
   const d = new Date(unix * 1000);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** "2m", "3h", "5d" */
-export function ago(unix: number, now: number) {
+/** "just now", "5 min ago", "2 h ago", "3 d ago" */
+export function ago(unix: number, now = Date.now() / 1000) {
   const s = Math.max(0, now - unix);
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86_400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86_400)}d`;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86_400)} d ago`;
 }
 
-/** Term label: 1 → "O/N", 7 → "1W", 30 → "1M", otherwise "12d"; under a day "5m" / "2h" (testnet terms). */
-export function termLabel(days: number) {
-  if (days === 1) return "O/N";
-  if (days === 7) return "1W";
-  if (days === 30) return "1M";
-  const s = Math.round(days * 86_400);
-  if (s >= 86_400) return `${+days.toFixed(2)}d`;
-  return s % 3600 === 0 ? `${s / 3600}h` : `${Math.round(s / 60)}m`;
-}
-
-/** Duration in words: "1 day", "30 days", "5 minutes", "2 hours". */
-export function duration(days: number) {
-  const s = Math.round(days * 86_400);
+/** Delivery window in words: 259_200 → "3 days", 300 → "5 minutes", 7_200 → "2 hours". */
+export function duration(seconds: number) {
   const [n, unit] =
-    s >= 86_400 ? [+days.toFixed(2), "day"] : s % 3600 === 0 ? [s / 3600, "hour"] : [Math.round(s / 60), "minute"];
+    seconds >= 86_400 && seconds % 86_400 === 0
+      ? [seconds / 86_400, "day"]
+      : seconds >= 3_600 && seconds % 3_600 === 0
+        ? [seconds / 3_600, "hour"]
+        : seconds >= 86_400
+          ? [+(seconds / 86_400).toFixed(1), "day"]
+          : seconds >= 3_600
+            ? [+(seconds / 3_600).toFixed(1), "hour"]
+            : [Math.round(seconds / 60), "minute"];
   return `${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
+export const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 export const shortHash = (hash: string) => `${hash.slice(0, 6)}…${hash.slice(-4)}`;
 
-/** Sample hashes don't exist on testnet; link the explorer home so nothing 404s. */
-export const hashscanTx = (hash: string, sample: boolean) =>
-  sample ? "https://hashscan.io/testnet" : `https://hashscan.io/testnet/transaction/${hash}`;
+/** Seller's display name: "tunde.qie" or "0x9f3a…8c21". */
+export const sellerLabel = (name: string | null, address: string) => name ?? shortAddress(address);
+
+/** Path segment for a seller page: the .qie name when verified, else the address. */
+export const sellerHandle = (name: string | null, address: string) => name ?? address;
