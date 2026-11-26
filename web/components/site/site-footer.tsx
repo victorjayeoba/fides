@@ -2,32 +2,31 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 import { Logo } from "@/components/site/logo";
+import { ADDRESSES, CHAIN, explorerAddress } from "@/lib/chain/config";
 
 const columns = [
   {
     label: "Product",
     links: [
-      { label: "How it works", href: "#how" },
-      { label: "Proof", href: "#proof" },
-      { label: "Dashboard", href: "/dashboard" },
+      { label: "How it works", href: "/#how" },
+      { label: "My orders", href: "/orders" },
+      { label: "Seller dashboard", href: "/dashboard" },
     ],
   },
   {
     label: "Developers",
-    links: [{ label: "API", href: "#developers" }],
+    links: [
+      { label: "Trust API", href: "/#developers" },
+      { label: "Fides contract", href: explorerAddress(ADDRESSES.fides) },
+    ],
   },
   {
-    label: "Hedera",
+    label: "QIE",
     links: [
-      {
-        label: "Asset Tokenization Studio",
-        href: "https://docs.hedera.com/hedera/open-source-solutions/asset-tokenization-studio-ats",
-      },
-      {
-        label: "Schedule Service",
-        href: "https://docs.hedera.com/evm/hedera-services/system-contracts/schedule-service",
-      },
-      { label: "hedera.com", href: "https://hedera.com" },
+      { label: "QIE ID (.qie names)", href: "https://id.qie.digital" },
+      { label: "QIE Wallet", href: "https://qiewallet.me" },
+      { label: "QIEDEX", href: "https://dex.qie.digital" },
+      { label: "QIE explorer", href: CHAIN.explorer || "https://mainnet.qie.digital" },
     ],
   },
 ];
@@ -38,10 +37,12 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1260px]">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="col-span-2 min-w-0 md:col-span-1">
-            <Link href="/" aria-label="Latera home" className="inline-block">
+            <Link href="/" aria-label="Fides home" className="inline-block">
               <Logo />
             </Link>
-            <p className="mt-3 max-w-[24ch] text-sm text-muted-foreground">Repo collateral that settles itself.</p>
+            <p className="mt-3 max-w-[26ch] text-sm text-muted-foreground">
+              Seller bonds that pay buyers back. <i>Fides</i> is Latin for keeping your word.
+            </p>
           </div>
 
           {columns.map((column) => (
@@ -49,16 +50,16 @@ export function SiteFooter() {
               <p className="text-xs tracking-[.08em] text-muted-foreground uppercase">{column.label}</p>
               <ul className="mt-4 flex flex-col gap-3 text-sm">
                 {column.links.map((link) => {
-                  const external = link.href.startsWith("http");
+                  const ext = link.href.startsWith("http");
                   return (
-                    <li key={link.href}>
+                    <li key={link.label}>
                       <Link
                         href={link.href}
-                        {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+                        {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}
                         className="text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {link.label}
-                        {external && (
+                        {ext && (
                           <>
                             <ArrowUpRight
                               aria-hidden="true"
@@ -78,8 +79,8 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-border pt-6 text-xs text-muted-foreground">
-          <p>© 2026 Latera · Testnet demo. Not an offer of securities.</p>
-          <p>Built on Hedera</p>
+          <p>© 2026 Fides · Unaudited contract: keep bonds small.</p>
+          <p>Built on QIE</p>
         </div>
       </div>
     </footer>
