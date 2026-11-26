@@ -6,7 +6,7 @@ import { AlertTriangle, SearchX } from "lucide-react";
 import { Amount, EmptyState } from "@/components/dashboard/ui";
 import { Checkout } from "@/components/fides/checkout";
 import { CoverageNote } from "@/components/fides/coverage-note";
-import { ListingImage } from "@/components/fides/listing-card";
+import { ListingImage } from "@/components/fides/listing-image";
 import { TrustCard } from "@/components/fides/trust-card";
 import { buttonVariants } from "@/components/ui/button";
 import { getListingView, getSellerView } from "@/lib/chain/read";

@@ -1,29 +1,11 @@
 import Link from "next/link";
 
 import { Amount } from "@/components/dashboard/ui";
+import { ListingImage } from "@/components/fides/listing-image";
 import { buttonVariants } from "@/components/ui/button";
 import { duration } from "@/lib/format";
 import type { ListingView } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-/** Listing image, or a tile with the title's first letter. Seller-supplied URL, so a plain <img>. */
-export function ListingImage({ listing, className }: { listing: Pick<ListingView, "media" | "title">; className?: string }) {
-  return (
-    <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg bg-muted", className)}>
-      {listing.media ? (
-        // eslint-disable-next-line @next/next/no-img-element -- any seller-hosted URL; next/image needs fixed hosts
-        <img src={listing.media} alt={listing.title} loading="lazy" className="size-full object-cover" />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="grid size-full place-items-center text-[44px] tracking-[-0.02em] text-muted-foreground uppercase"
-        >
-          {listing.title.trim().charAt(0) || "·"}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /** One product on a seller page: image, title, price, delivery window and Buy (or why you can't). */
 export function ListingCard({ listing, bonded }: { listing: ListingView; bonded: boolean }) {
