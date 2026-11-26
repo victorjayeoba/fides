@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
+import { DashboardShell } from "@/components/dashboard/shell";
+
 export const metadata: Metadata = {
-  title: { default: "Dashboard · Fides", template: "%s · Fides" },
+  title: { default: "Seller dashboard", template: "%s · Fides" },
 };
 
-// Scaffold: Agent B replaces this with the dashboard shell (BUILD-PLAN B3).
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-[1320px] px-4 pt-8 pb-16 sm:px-6">{children}</main>;
+export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
+  return <DashboardShell>{children}</DashboardShell>;
 }

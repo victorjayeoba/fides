@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 
+import { DEMO_SELLER_HREF } from "@/components/site/fragments/illustration";
 import { buttonVariants } from "@/components/ui/button";
 
 const stagger: Variants = {
@@ -26,22 +27,22 @@ export function Hero({ children }: { children: React.ReactNode }) {
           className="inline-flex h-[30px] items-center gap-2 rounded-full border border-border px-3 text-[13px]"
         >
           <span aria-hidden="true" className="size-[7px] rounded-full bg-green motion-safe:animate-live" />
-          Live on Hedera Testnet
+          Live on QIE Mainnet
         </motion.span>
 
         <motion.h1
           variants={rise}
           className="mx-auto mt-6 text-[clamp(40px,5vw,68px)] leading-[1.02] font-normal tracking-[-0.018em] text-balance"
         >
-          Borrow cash against your bonds.
+          Sell with money behind your name.
         </motion.h1>
 
         <motion.p
           variants={rise}
           className="mx-auto mt-[22px] max-w-[54ch] text-[17px] leading-normal text-balance text-muted-foreground sm:text-[19px]"
         >
-          Put up tokenized bonds and get USDC in seconds. On the due date, repayment runs automatically and your bonds
-          come back to you.
+          Sellers lock QUSDC behind their .qie name. If your order doesn&apos;t arrive, you&apos;re paid back from the bond,
+          automatically.
         </motion.p>
 
         <motion.div
@@ -52,14 +53,14 @@ export function Hero({ children }: { children: React.ReactNode }) {
             href="/dashboard"
             className={buttonVariants({ variant: "yellow", size: "lg", className: "w-full sm:w-auto" })}
           >
-            Open dashboard
+            Start selling
             <ArrowRight aria-hidden="true" />
           </Link>
           <Link
-            href="#proof"
+            href={DEMO_SELLER_HREF}
             className="border-b border-border pb-0.5 text-base transition-colors hover:border-foreground"
           >
-            See live proof →
+            See a live seller →
           </Link>
         </motion.div>
       </motion.div>

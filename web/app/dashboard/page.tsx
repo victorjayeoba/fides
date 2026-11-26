@@ -1,4 +1,5 @@
-// Scaffold: Agent B replaces this with the seller overview (BUILD-PLAN B6).
+import { Overview } from "@/components/dashboard/overview";
+
 export default function DashboardPage() {
-  return <p className="text-muted-foreground">Seller dashboard coming soon.</p>;
+  return <Overview />;
 }
