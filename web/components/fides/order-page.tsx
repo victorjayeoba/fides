@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Loader2, ScanLine, ShieldCheck, X } from "lucide-react";
@@ -111,9 +111,9 @@ function DeliveryCode({ order }: { order: OrderView }) {
 
 function BuyerPanel({ order, whatsapp, refresh }: { order: OrderView; whatsapp: string | null; refresh: Refresh }) {
   const tx = useTx();
-  const now = useNow();
   const seller = sellerLabel(order.sellerName, order.seller);
-  const claimable = order.claimable || (now !== null && now > order.deadline);
+  // Only the chain decides (read.ts uses the latest block time): a local chain can run ahead of this clock.
+  const claimable = order.claimable;
   const wa =
     order.status === "open" &&
     whatsappUrl(
@@ -237,7 +237,8 @@ function SellerPanel({ order, refresh }: { order: OrderView; refresh: Refresh })
 
 // ── rider (URL has #c=…) ───────────────────────────────────────────────────────────────────────────
 
-function RiderPanel({ order, code, refresh }: { order: OrderView; code: Hex | null; refresh: Refresh }) {
+/** Confirm a delivery with the buyer's code: relayer first, own wallet as the fallback. Also used by /dashboard/scan. */
+export function RiderPanel({ order, code, refresh }: { order: OrderView; code: Hex | null; refresh: Refresh }) {
   const tx = useTx();
   const wallet = useWallet();
   const [state, setState] = useState<"idle" | "sending" | "done" | "failed">("idle");
@@ -349,6 +350,14 @@ export function OrderPage({ initial, whatsapp }: { initial: OrderView; whatsapp:
     router.refresh();
     setTimeout(live.reload, 3_000); // a relayed confirm may land a block later
   };
+
+  // When the countdown reaches zero, ask the chain whether the order is claimable yet.
+  const now = useNow();
+  const due = now !== null && now >= order.deadline && order.status === "open" && !order.claimable;
+  const { reload } = live;
+  useEffect(() => {
+    if (due) reload();
+  }, [due]); // eslint-disable-line react-hooks/exhaustive-deps -- once per crossing, not per render
 
   const rider = hash.includes("c=") ? codeFromUrl(hash) : null;
   const me = wallet.address?.toLowerCase();

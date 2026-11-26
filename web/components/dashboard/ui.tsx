@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 export const mono = "font-mono tabular-nums";
 export const panel = "rounded-xl border border-border bg-background";
 export const label = "text-[11px] tracking-[.07em] text-muted-foreground uppercase";
+/** Text inputs: 44 px tall for thumbs, 16 px text so iOS doesn't zoom. */
+export const field =
+  "h-11 w-full min-w-0 rounded-md border border-border bg-background px-3 text-base outline-none transition-colors focus-visible:border-foreground aria-invalid:border-destructive";
 /** Text links that leave the site. */
 export const external = "inline-flex items-center gap-1 underline-offset-2 hover:underline";
 
