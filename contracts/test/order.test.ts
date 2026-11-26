@@ -50,21 +50,45 @@ describe("orders", () => {
     expect(await fides.connect(b1).placeOrder.staticCall(listingId, price, window, c.salt, c.codeHash)).to.equal(1);
   });
 
-  it("rounds the fee down and skips a zero fee transfer", async () => {
+  it("rounds the fee down", async () => {
     const { fides, qusdc, s1, b1, treasury } = await loadFixture(listedFixture);
-    await fides.connect(s1).createListing(99, DAY, "Sticker", ""); // 0.000099 QUSDC, fee rounds to 0
+    await fides.connect(s1).createListing(150_099, DAY, "Sticker", ""); // fee 1500.99 → 1500
     const c = newCode();
-    await expect(fides.connect(b1).placeOrder(2, 99, DAY, c.salt, c.codeHash)).to.changeTokenBalances(
+    await expect(fides.connect(b1).placeOrder(2, 150_099, DAY, c.salt, c.codeHash)).to.changeTokenBalances(
       qusdc,
       [b1.address, s1.address, treasury.address],
-      [-99, 99, 0],
+      [-150_099, 148_599, 1500],
     );
-    await fides.connect(s1).createListing(199, DAY, "Sticker 2", ""); // fee 1.99 → 1
-    const d = newCode();
-    await expect(fides.connect(b1).placeOrder(3, 199, DAY, d.salt, d.codeHash)).to.changeTokenBalances(
+  });
+
+  it("with a 0 % fee the seller gets everything and the treasury transfer is skipped", async () => {
+    const { qusdc, s1, b1, treasury } = await loadFixture(listedFixture);
+    const free = await (await ethers.getContractFactory("Fides")).deploy(await qusdc.getAddress(), treasury.address, 0);
+    await qusdc.connect(s1).approve(await free.getAddress(), ethers.MaxUint256);
+    await qusdc.connect(b1).approve(await free.getAddress(), ethers.MaxUint256);
+    await free.connect(s1).deposit(Q(10));
+    await free.connect(s1).createListing(Q(1), DAY, "Free fee", "");
+    const c = newCode();
+    await expect(free.connect(b1).placeOrder(1, Q(1), DAY, c.salt, c.codeHash)).to.changeTokenBalances(
       qusdc,
-      [s1.address, treasury.address],
-      [198, 1],
+      [b1.address, s1.address, treasury.address],
+      [-Q(1), Q(1), 0],
+    );
+  });
+
+  it("a code hash can back only one order, even after that order is delivered", async () => {
+    const { fides, s1, b1, b2, listingId, price, window } = await loadFixture(listedFixture);
+    const c = newCode();
+    await fides.connect(b1).placeOrder(listingId, price, window, c.salt, c.codeHash);
+    // a retried checkout (same buyer) or anyone else reusing the hash
+    await expect(fides.connect(b1).placeOrder(listingId, price, window, c.salt, c.codeHash)).to.be.revertedWithCustomError(
+      fides,
+      "CodeUsed",
+    );
+    await fides.connect(s1).confirmDelivery(1, c.code);
+    await expect(fides.connect(b2).placeOrder(listingId, price, window, newCode().salt, c.codeHash)).to.be.revertedWithCustomError(
+      fides,
+      "CodeUsed",
     );
   });
 

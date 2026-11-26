@@ -1,7 +1,7 @@
 import { expect } from "chai";
 import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 import { hexlify, keccak256 } from "ethers";
-import { DAY, FEE_BPS, MIN_WINDOW, Q, deployFixture } from "./fixtures";
+import { DAY, FEE_BPS, MIN_PRICE, MIN_WINDOW, Q, deployFixture } from "./fixtures";
 
 // Seeded random walk over 3 sellers and 4 buyers. Every step tries one action with valid or deliberately
 // invalid inputs, predicts from the chain state whether it must succeed, then checks I1..I5 (BUILD-PLAN §5.4).
@@ -93,7 +93,7 @@ describe("invariants (seeded random walk)", () => {
         } else if (action === 2) {
           const s = pick(sellers);
           const bad = chance(0.15);
-          const price = bad && chance(0.5) ? 0n : 1n + BigInt(int(Number(Q(30))));
+          const price = bad && chance(0.5) ? MIN_PRICE - 1n - BigInt(int(Number(MIN_PRICE))) : MIN_PRICE + BigInt(int(Number(Q(30))));
           const window = bad && price > 0n ? MIN_WINDOW - 1n : MIN_WINDOW + BigInt(int(Number(2n * DAY)));
           await attempt(`createListing ${price}`, () => fides.connect(s).createListing(price, window, `item ${step}`, ""), !bad);
         } else if (action === 3 && listingCount > 0) {
@@ -113,8 +113,9 @@ describe("invariants (seeded random walk)", () => {
           const [, free] = await fides.getSeller(l.seller);
           const wrongTerms = chance(0.1);
           const price = wrongTerms ? l.price + 1n : l.price;
-          const code = randBytes(10);
-          const ok = l.active && !wrongTerms && free >= l.price;
+          const reused = codes.size > 0 && chance(0.05);
+          const code = reused ? pick([...codes.values()]) : randBytes(10);
+          const ok = l.active && !wrongTerms && !reused && free >= l.price;
           const placed = await attempt(
             `placeOrder L${id} ${l.price} free ${free}`,
             () => fides.connect(b).placeOrder(id, price, l.deliveryWindow, randBytes(32), keccak256(code)),

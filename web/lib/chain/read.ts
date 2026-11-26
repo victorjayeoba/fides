@@ -180,13 +180,13 @@ export async function getListingView(id: number): Promise<ListingView | null> {
   return toListing(id, l, free);
 }
 
-/** Every listing of a seller, newest first, inactive ones included. */
+/** A seller's listings, newest first, inactive ones included. Only the newest 100 are read. */
 export async function getListingViews(seller: Address): Promise<ListingView[]> {
   const [ids, { free }] = await Promise.all([
     rpc((p) => fidesOn(p).listingsOf(seller)) as Promise<bigint[]>,
     rawSeller(seller),
   ]);
-  const newest = [...ids].reverse().map(Number);
+  const newest = [...ids].reverse().slice(0, 100).map(Number); // ponytail: cap; page through listingsOf if a seller needs more
   const listings = await Promise.all(newest.map(rawListing));
   return listings.map((l, i) => toListing(newest[i], l, free));
 }

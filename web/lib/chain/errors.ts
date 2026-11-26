@@ -18,7 +18,7 @@ export function explain(name: string, args: readonly unknown[] = []): string {
     case "ExceedsFree":
       return `You can withdraw at most ${qusdc(args[0])} right now. The rest of your bond covers open orders.`;
     case "BadPrice":
-      return "The price must be above zero.";
+      return "The price must be at least 0.10 QUSDC.";
     case "BadWindow":
       return "The delivery window must be between 5 minutes and 60 days.";
     case "TextTooLong":
@@ -47,6 +47,8 @@ export function explain(name: string, args: readonly unknown[] = []): string {
       return "That delivery code doesn't match this order. Check the code and try again.";
     case "TooEarly":
       return `You can claim once the delivery deadline has passed (${new Date(Number(args[0]) * 1000).toUTCString()}).`;
+    case "CodeUsed":
+      return "This delivery code already belongs to another order. Create a new delivery code, then pay.";
     case "FeeTooHigh":
       return "The platform fee can be at most 2 %.";
     case "ReentrancyGuardReentrantCall":

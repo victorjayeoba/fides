@@ -10,6 +10,7 @@ const NAME_RE = /^[a-z0-9-]{1,63}\.qie$/;
 const TTL_MS = 10 * 60_000;
 const MISS_TTL_MS = 60_000; // a seller who just registered shouldn't wait 10 minutes
 const TIMEOUT_MS = 10_000;
+const MAX_ENTRIES = 2_000; // memory bound: anyone can make us look up arbitrary names
 
 /** `Tunde.QIE`, `tunde` or `@tunde` → `tunde.qie`, or null if it can't be a .qie name. */
 export function normalizeName(handle: string): string | null {
@@ -24,6 +25,7 @@ async function cached(key: string, load: () => Promise<string | null>): Promise<
   const hit = cache.get(key);
   if (hit && hit.until > Date.now()) return hit.value;
   const value = await load(); // throws → nothing cached
+  if (cache.size >= MAX_ENTRIES) cache.clear(); // ponytail: drop everything at the cap; an LRU if hit rate matters
   cache.set(key, { value, until: Date.now() + (value ? TTL_MS : MISS_TTL_MS) });
   return value;
 }
