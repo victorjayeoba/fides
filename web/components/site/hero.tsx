@@ -6,6 +6,7 @@ import { motion, type Variants } from "motion/react";
 
 import { DEMO_SELLER_HREF } from "@/components/site/fragments/illustration";
 import { buttonVariants } from "@/components/ui/button";
+import { CHAIN } from "@/lib/chain/config";
 
 const stagger: Variants = {
   hidden: {},
@@ -27,7 +28,7 @@ export function Hero({ children }: { children: React.ReactNode }) {
           className="inline-flex h-[30px] items-center gap-2 rounded-full border border-border px-3 text-[13px]"
         >
           <span aria-hidden="true" className="size-[7px] rounded-full bg-green motion-safe:animate-live" />
-          Live on QIE Mainnet
+          {CHAIN.id === 1990 ? "Live on QIE Mainnet" : `Running on ${CHAIN.name}`}
         </motion.span>
 
         <motion.h1
