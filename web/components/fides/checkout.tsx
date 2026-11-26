@@ -39,7 +39,7 @@ type Row = { title: string; done: boolean; detail?: React.ReactNode; action?: Re
 type DeliveryCode = { salt: Hex; codeHash: Hex; address: Address };
 
 /** Checkout step list: connect → network → fees → QUSDC → approve → delivery code → pay. */
-export function Checkout({ listing, sellerName }: { listing: ListingView; sellerName: string }) {
+export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView; sellerName: string; feeBps: number }) {
   const router = useRouter();
   const wallet = useWallet();
   const { balances, reload } = useBalances();
@@ -55,6 +55,7 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
   const [signError, setSignError] = useState<string | null>(null);
 
   const price = BigInt(listing.price6);
+  const fee = (price * BigInt(feeBps)) / 10_000n; // the contract rounds down the same way
   const inWallet = wallet.status === "connected" || wallet.status === "wrong-network";
   const onQie = wallet.status === "connected";
   const own = !!wallet.address && wallet.address.toLowerCase() === listing.seller.toLowerCase();
@@ -105,7 +106,7 @@ export function Checkout({ listing, sellerName }: { listing: ListingView; seller
     tx.start({
       title: `Pay ${qusdcText(price)}`,
       summary: [
-        `${qusdcText(price)} goes to ${sellerName} now`,
+        `${qusdcText(price)}: ${qusdc(price - fee)} to ${sellerName}, ${qusdc(fee)} Fides fee (${feeBps / 100} %)`,
         `${qusdcText(price)} of their bond is locked for you`,
         `Delivered within ${duration(listing.deliveryWindow)}, or you claim it back`,
       ],

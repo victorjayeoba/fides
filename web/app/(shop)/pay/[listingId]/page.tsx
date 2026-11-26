@@ -9,7 +9,7 @@ import { CoverageNote } from "@/components/fides/coverage-note";
 import { ListingImage } from "@/components/fides/listing-image";
 import { TrustCard } from "@/components/fides/trust-card";
 import { buttonVariants } from "@/components/ui/button";
-import { getListingView, getSellerView } from "@/lib/chain/read";
+import { getFeeBps, getListingView, getSellerView } from "@/lib/chain/read";
 import { duration, sellerHandle, sellerLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -27,9 +27,9 @@ export default async function PayPage(props: PageProps<"/pay/[listingId]">) {
   if (!Number.isInteger(id) || id <= 0)
     return <EmptyState icon={SearchX} title={`No listing #${raw}`} body="Check the link the seller sent you." action={back} className="mt-10" />;
 
-  let listing, seller;
+  let listing, seller, feeBps = 0;
   try {
-    listing = await getListingView(id);
+    [listing, feeBps] = await Promise.all([getListingView(id), getFeeBps()]);
     if (listing) seller = await getSellerView(listing.seller);
   } catch (error) {
     console.error("[pay]", error instanceof Error ? error.message : error);
@@ -104,7 +104,7 @@ export default async function PayPage(props: PageProps<"/pay/[listingId]">) {
         ) : (
           <>
             <CoverageNote amount6={listing.price6} seller={name} window={listing.deliveryWindow} />
-            <Checkout listing={listing} sellerName={name} />
+            <Checkout listing={listing} sellerName={name} feeBps={feeBps} />
           </>
         )}
       </section>
