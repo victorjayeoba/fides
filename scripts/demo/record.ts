@@ -293,7 +293,7 @@ async function readmeShot(
       const p = await ctx.newPage();
       p.setDefaultNavigationTimeout(120_000);
       await p.goto(url, { waitUntil: "load" });
-      await p.waitForLoadState("networkidle").catch(() => undefined);
+      await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
       if (prep) await prep(p);
       await sleep(1500);
       await p.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), fullPage: phone });
@@ -354,7 +354,7 @@ async function main() {
   try {
     // 1. Problem → product
     await desk.goto(`${BASE}/`, { waitUntil: "load" });
-    await desk.waitForLoadState("networkidle").catch(() => undefined);
+    await desk.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
     page = desk;
     await demo("card", "intro");
     await sleep(1200);
@@ -588,7 +588,7 @@ async function main() {
       if (!local && claimTx) {
         await cut(async () => {
           await desk.goto(`${EXPLORER}/tx/${claimTx}`, { waitUntil: "load" });
-          await desk.waitForLoadState("networkidle").catch(() => undefined);
+          await desk.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
           await sleep(2500);
         });
         await caption("07", "Everything is on QIE mainnet: the claim, the bond, every order.");
