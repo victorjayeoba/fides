@@ -33,3 +33,7 @@ Thumbs.db
 
 # playwright MCP screenshots
 .playwright-mcp/
+
+# demo recorder output (frames, videos)
+scripts/demo/out/
+scripts/demo/bin/
