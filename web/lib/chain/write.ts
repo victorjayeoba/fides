@@ -117,7 +117,13 @@ async function send(
   try {
     const tx = await write(s);
     hash = tx.hash as Hex;
-    const receipt = await tx.wait();
+    // Wait on QIE's public RPC, not the wallet: QIE Wallet doesn't relay block updates to the page, so a
+    // wallet-side tx.wait() never resolves there even though the transaction is mined.
+    const receipt = await publicRpc().waitForTransaction(hash, 1, 180_000);
+    if (!receipt)
+      throw Object.assign(new Error("The network didn't confirm in time. Check the explorer in a minute."), {
+        code: "TIMEOUT",
+      });
     if (!receipt || receipt.status !== 1)
       throw Object.assign(new Error("The transaction reverted."), { code: "CALL_EXCEPTION" });
     return success(receipt, hash);
