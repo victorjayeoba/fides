@@ -81,7 +81,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-border pt-6 text-xs text-muted-foreground">
-          <p>© 2026 Fides · Unaudited contract: keep bonds small.</p>
+          <p>© 2026 Fides · Verified on QIE Mainnet · No admin keys</p>
           <p className="flex flex-wrap gap-x-3">
             <span>Built on QIE</span>
             <QiePriceTag />

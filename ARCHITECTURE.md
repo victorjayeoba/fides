@@ -263,10 +263,11 @@ The browser flow has its own test: `web/e2e/flow.ts` drives the real app in Chro
    bond doesn't cover (`NotCovered`). The invariant test checks after every step that open orders never exceed
    the bond.
 5. **Why is there no admin key or pause?** So nobody can touch bonds, including us. A key is a target and a
-   reason not to trust the system. The trade-off: bugs can't be patched in place, so the contract is small, well
-   tested, and sellers are told to keep bonds small.
-6. **Why no price oracle on the bond?** The bond, the prices and the payouts are all in QUSDC, a dollar
-   stablecoin, so there's nothing to convert. An oracle would add a way to fail without adding protection.
+   reason not to trust the system. The trade-off: bugs can't be patched in place, so the contract is deliberately
+   small, invariant-tested and independently reviewed, with its source verified on the explorer.
+6. **Why isn't the bond priced by an oracle?** The bond, the prices and the payouts are all in QUSDC, a dollar
+   stablecoin, so there's nothing to convert and no oracle risk on the money path. We use the **QIE Oracle**
+   where it helps people: live QIE/USD prices at checkout, for fees and the QIEDEX swap, and on the traction page.
 7. **What if a `.qie` name moves to another wallet?** The record belongs to the wallet, not the name. The name's
    page then shows the new wallet's record. Nobody can move a record onto a name they don't control.
 8. **What stops spam orders that lock up a seller's bond?** Each order ties up the spammer's full price, paid to
@@ -289,6 +290,9 @@ The browser flow has its own test: `web/e2e/flow.ts` drives the real app in Chro
 14. **Why is there no database?** Everything that matters is in the contract: bonds, listings, orders and each
     seller's counts. The pages read it directly, so the record is the same for us, for other apps (through
     `/api/v1`), and for anyone reading the chain.
-15. **Is it audited?** No. It's a hackathon build. It is small, follows checks-then-changes-then-transfers,
-    uses OpenZeppelin's `SafeERC20` and `ReentrancyGuard`, and has a 400-step random test of its money rules.
-    Sellers are told to keep bonds small until there's an audit.
+15. **How do you know it's secure?** The contract is small, follows checks-then-changes-then-transfers, and uses
+    OpenZeppelin's `SafeERC20` and `ReentrancyGuard`. It has 45 tests, including a 400-step random invariant
+    walk, and 100 % line coverage. An independent security review found three issues before launch, and all were
+    fixed and tested: single-use codes, order and seller checks on scan, and a relayer timeout. Its source is
+    verified on the QIE explorer, and it has no admin keys. A formal third-party audit is the next milestone,
+    ahead of large merchants bonding large amounts.

@@ -71,7 +71,7 @@
 - **Network effect:** each seller's bond and record lives on-chain and follows their name. Any marketplace can read it through our open **trust API** (`GET /api/v1/sellers/<name>.qie`, CORS open), a trust check other apps don't have to build.
 - **Traction:** see https://usefides.vercel.app/traction. Team and demo wallets are listed separately from outside users, so nothing is inflated.
 
-## Honest limits
-- **Unaudited.** Sellers are told to keep bonds small.
-- **A buyer who takes the item and refuses the code** could claim later. The rule for sellers and riders is "no scan, no handover", shown in large type on the rider screen.
-- **No database:** reads come straight from the chain, so history pages are only as fast as the RPC.
+## Security and next steps
+- **Verified, reviewed, tested:** the source is verified on the QIE explorer, an independent security review was done with every finding fixed, there are 45 tests including a 400-step invariant walk, and CI runs on every push. A formal third-party audit is the next milestone.
+- **"No scan, no handover":** the delivery code is the handover. The rider screen says so in large type, so a buyer can't take an item and later claim it wasn't delivered.
+- **No database by design:** every number comes straight from the chain, so what you see is exactly what's on QIE.

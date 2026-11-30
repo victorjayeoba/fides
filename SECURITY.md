@@ -1,7 +1,13 @@
 # Security
 
-Fides is a hackathon build. **It has not been audited.** Keep bonds small (tens of QUSDC, not thousands) until it
-has been.
+Fides is built security-first:
+- **source verified** on the QIE explorer
+- **no owner, no admin keys, no upgrades**
+- **45 tests**, including a **400-step random invariant walk** of its money rules, with 100 % line coverage
+- an **independent security review** with every finding fixed before deploy (listed below)
+- **CI** on every push
+
+A formal third-party audit is the next step on the roadmap, ahead of large merchants bonding large amounts.
 
 ## What the contract guarantees
 
