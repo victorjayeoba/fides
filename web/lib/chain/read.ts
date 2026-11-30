@@ -246,6 +246,10 @@ async function txAt(block: number, topic0: string | string[], id: number): Promi
   return logs[0]?.transactionHash as Hex | undefined;
 }
 
+/** The transaction that placed an order (or closed it, with `closed`), from the logs of that block. */
+export const orderTx = (id: number, block: number, closed = false) =>
+  txAt(block, closed ? CLOSE_TOPICS : PLACED_TOPIC, id);
+
 /** One order, with `txs.placed` / `txs.closed` filled from logs. null = no such order. */
 export async function getOrderView(id: number): Promise<OrderView | null> {
   if (!Number.isSafeInteger(id) || id < 1) return null;
@@ -262,13 +266,22 @@ export async function getOrderView(id: number): Promise<OrderView | null> {
 const clampLimit = (n: number) => Math.min(Math.max(Math.floor(n) || 0, 1), 100);
 const clampOffset = (n: number) => Math.max(Math.floor(n) || 0, 0);
 
-async function page(method: "ordersOfSeller" | "ordersOfBuyer", who: Address, offset: number, limit: number) {
+async function orderIds(method: "ordersOfSeller" | "ordersOfBuyer", who: Address, offset: number, limit: number) {
   const [ids, total] = (await rpc((p) => fidesOn(p)[method](who, clampOffset(offset), clampLimit(limit)))) as [
     bigint[],
     bigint,
   ];
-  return { orders: await getOrderViews(ids.map(Number)), total: Number(total) };
+  return { ids: ids.map(Number), total: Number(total) };
 }
+
+async function page(method: "ordersOfSeller" | "ordersOfBuyer", who: Address, offset: number, limit: number) {
+  const { ids, total } = await orderIds(method, who, offset, limit);
+  return { orders: await getOrderViews(ids), total };
+}
+
+/** A buyer's order IDs, newest first (at most 100 per call), and how many there are. */
+export const buyerOrderIds = (buyer: Address, offset = 0, limit = 100) =>
+  orderIds("ordersOfBuyer", buyer, offset, limit);
 
 /** A seller's orders, newest first. */
 export async function getSellerOrders(

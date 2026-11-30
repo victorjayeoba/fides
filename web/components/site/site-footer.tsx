@@ -11,6 +11,7 @@ const columns = [
     links: [
       { label: "How it works", href: "/#how" },
       { label: "Traction", href: "/traction" },
+      { label: "Judges", href: "/judges" },
       { label: "My orders", href: "/orders" },
       { label: "Seller dashboard", href: "/dashboard" },
     ],

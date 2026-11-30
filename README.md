@@ -22,7 +22,7 @@ Built for **QIE Mainnet Hackathon 3.0**
 [![Coverage](https://img.shields.io/badge/Fides.sol%20coverage-100%25%20lines-0B7A48?style=flat-square)](contracts/test)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0C0A08?style=flat-square)](LICENSE)
 
-**[▶ Open the live app](https://usefides.vercel.app)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)** · **[🎬 Demo video](https://youtu.be/POQzrBWbu9o)** · **[📊 Live traction](https://usefides.vercel.app/traction)** · **[🧑‍⚖️ Judge guide](JUDGE.md)**
+**[▶ Open the live app](https://usefides.vercel.app)** · **[🧑‍⚖️ Try it in 60 seconds](https://usefides.vercel.app/judges)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)** · **[🎬 Demo video](https://youtu.be/POQzrBWbu9o)** · **[📊 Live traction](https://usefides.vercel.app/traction)** · **[🧑‍⚖️ Judge guide](JUDGE.md)**
 
 </div>
 

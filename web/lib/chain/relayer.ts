@@ -4,7 +4,7 @@ import { readProvider } from "@/lib/chain/read";
 import type { Hex } from "@/lib/types";
 
 /** QIE's eth_estimateGas can come in low (a swap estimated at 134k ran out of gas on mainnet), so pad by 50 %. */
-class PaddedWallet extends Wallet {
+export class PaddedWallet extends Wallet {
   override async estimateGas(tx: Parameters<Wallet["estimateGas"]>[0]): Promise<bigint> {
     return ((await super.estimateGas(tx)) * 3n) / 2n;
   }

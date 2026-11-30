@@ -63,6 +63,9 @@ export function Hero({ children }: { children: React.ReactNode }) {
           >
             See a live seller →
           </Link>
+          <Link href="/judges" className="link-slide border-b border-border pb-0.5 text-base">
+            Judges: try it in 60 seconds →
+          </Link>
         </motion.div>
       </motion.div>
 

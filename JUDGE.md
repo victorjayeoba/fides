@@ -12,6 +12,8 @@
 | Track | Commerce & Real World · solo student |
 
 ## Try it in 3 minutes
+Fastest: open https://usefides.vercel.app/judges on a laptop and scan with your phone. Tap **Confirm delivery** on the phone (no wallet), and the laptop flips to Delivered on QIE Mainnet.
+
 1. Open a seller page: https://usefides.vercel.app/s/0x1Fd482c2eCa0b72F40e27A0dfFE719bE3c1d285a. You'll see the bond, the record and the listings, and no wallet is needed to look.
 2. Connect QIE Wallet or MetaMask on QIE Mainnet and buy a listing. Checkout locks part of the seller's bond for your order and gives you a delivery code (QR).
    - Short of QUSDC? Checkout swaps QIE for exactly the shortfall on QIEDEX.

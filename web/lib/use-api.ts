@@ -41,8 +41,8 @@ async function getJson<T>(url: string): Promise<T> {
 // Last good answer per URL, so pages show data at once when you move between them.
 const cache = new Map<string, unknown>();
 
-/** Polls `url` (null = idle). `initial` (from a server render) shows until the first answer arrives. */
-export function usePoll<T>(url: string | null, initial?: T) {
+/** Polls `url` every `ms` (null = idle). `initial` (from a server render) shows until the first answer arrives. */
+export function usePoll<T>(url: string | null, initial?: T, ms = POLL_MS) {
   const [state, setState] = useState<{ url: string | null; data?: T; error?: ApiError }>({ url });
   const [nonce, setNonce] = useState(0);
 
@@ -62,14 +62,14 @@ export function usePoll<T>(url: string | null, initial?: T) {
       );
     };
     load();
-    const timer = setInterval(load, POLL_MS);
+    const timer = setInterval(load, ms);
     document.addEventListener("visibilitychange", load);
     return () => {
       alive = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [url, nonce]);
+  }, [url, nonce, ms]);
 
   const fresh = state.url === url;
   // Until a poll answers: the latest server render (`initial`, renewed by router.refresh()), else the last visit.
