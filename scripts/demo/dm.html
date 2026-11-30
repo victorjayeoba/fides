@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #fff;
+        font-family: "Inter Tight", system-ui, sans-serif;
+        color: #0c0a08;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 58px 18px 14px;
+        border-bottom: 1px solid #efefef;
+      }
+      header i {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7);
+      }
+      header b {
+        display: block;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      header span {
+        font-size: 13px;
+        color: #8e8e8e;
+      }
+      main {
+        display: grid;
+        gap: 10px;
+        padding: 22px 16px;
+      }
+      .m {
+        max-width: 76%;
+        padding: 11px 15px;
+        border-radius: 22px;
+        font-size: 16px;
+        line-height: 1.3;
+        opacity: 0;
+        transform: translateY(8px) scale(0.96);
+        animation: pop 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2) forwards;
+      }
+      .them {
+        justify-self: start;
+        background: #efefef;
+      }
+      .me {
+        justify-self: end;
+        background: #3797f0;
+        color: #fff;
+      }
+      .sys {
+        justify-self: center;
+        max-width: 90%;
+        margin-top: 18px;
+        background: #fff3f2;
+        color: #b3261e;
+        border: 1px solid #f5c9c5;
+        font-size: 15px;
+        text-align: center;
+      }
+      .t {
+        justify-self: center;
+        font-size: 12px;
+        color: #8e8e8e;
+        opacity: 0;
+        animation: pop 0.3s forwards;
+      }
+      @keyframes pop {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <i></i>
+      <div><b>kicks.by.tee</b><span>Active 2h ago</span></div>
+    </header>
+    <!-- Delays match DM_POPS in record.ts (seconds after load), so the pop sounds land on each bubble. -->
+    <main>
+      <p class="t" style="animation-delay: 0.1s">Mon 10:42</p>
+      <p class="m them" style="animation-delay: 0.3s">Air Max 90, size 42. 40.00 USD, delivery tomorrow 🔥</p>
+      <p class="m me" style="animation-delay: 1.1s">Sent 40.00. Please confirm</p>
+      <p class="t" style="animation-delay: 2s">Wed 18:05</p>
+      <p class="m me" style="animation-delay: 2.1s">Hello?? Where is my order</p>
+      <p class="m sys" style="animation-delay: 3.4s">This account is no longer available</p>
+    </main>
+  </body>
+</html>

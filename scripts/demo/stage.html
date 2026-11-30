@@ -82,6 +82,61 @@
         background: #0c0a08;
         box-shadow: 0 40px 90px -40px rgba(12, 10, 8, 0.55);
       }
+      .phone {
+        position: relative;
+      }
+      #scan {
+        position: absolute;
+        inset: 14px 27px;
+        border-radius: 44px;
+        background: #1b1a18;
+        display: none;
+        place-items: center;
+        overflow: hidden;
+      }
+      #scan.on {
+        display: grid;
+      }
+      #scan img {
+        width: 240px;
+        background: #fff;
+        padding: 14px;
+        border-radius: 14px;
+        transform: rotate(-4deg);
+        filter: blur(0.4px);
+      }
+      #scan .frame {
+        position: absolute;
+        width: 290px;
+        height: 290px;
+        border: 3px solid rgba(255, 255, 255, 0.9);
+        border-radius: 26px;
+        mask: linear-gradient(#000 0 0) top left / 60px 60px no-repeat, linear-gradient(#000 0 0) top right / 60px 60px no-repeat,
+          linear-gradient(#000 0 0) bottom left / 60px 60px no-repeat, linear-gradient(#000 0 0) bottom right / 60px 60px no-repeat;
+      }
+      #scan .line {
+        position: absolute;
+        width: 270px;
+        height: 3px;
+        background: #3ddc84;
+        box-shadow: 0 0 18px #3ddc84;
+        animation: sweep 1.4s ease-in-out infinite alternate;
+      }
+      #scan p {
+        position: absolute;
+        bottom: 70px;
+        color: #fff;
+        font-size: 17px;
+        margin: 0;
+      }
+      @keyframes sweep {
+        from {
+          transform: translateY(-130px);
+        }
+        to {
+          transform: translateY(130px);
+        }
+      }
       .phone iframe {
         display: block;
         width: 390px;
@@ -110,7 +165,10 @@
         <div id="stage-cap"></div>
         <div id="stage-img"></div>
       </div>
-      <div class="phone"><iframe name="phone" title="Phone" src="about:blank"></iframe></div>
+      <div class="phone">
+        <iframe name="phone" title="Phone" src="about:blank"></iframe>
+        <div id="scan"><img alt="" /><div class="frame"></div><div class="line"></div><p>Point the camera at the QR</p></div>
+      </div>
     </div>
   </body>
 </html>
