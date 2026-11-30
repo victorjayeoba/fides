@@ -1,0 +1,3 @@
+# keep local env files out of Vercel uploads
+.env*.local
+.env.local
