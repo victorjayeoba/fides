@@ -10,6 +10,7 @@
 
 Built for **QIE Mainnet Hackathon 3.0**
 
+[![CI](https://github.com/victorjayeoba/fides/actions/workflows/ci.yml/badge.svg)](https://github.com/victorjayeoba/fides/actions/workflows/ci.yml)
 [![QIE Mainnet](https://img.shields.io/badge/QIE-mainnet%20%C2%B7%20chain%201990-0B7A48?style=flat-square)](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)
 [![Solidity](https://img.shields.io/badge/solidity-0.8.24-0C0A08?style=flat-square)](contracts/contracts/Fides.sol)
 [![Next.js](https://img.shields.io/badge/next.js-16-0C0A08?style=flat-square)](web)
