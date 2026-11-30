@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { ADDRESSES } from "@/lib/chain/config";
+import { ADDRESSES, CHAIN } from "@/lib/chain/config";
 import type { Address, Balances, ListingView, OrderView, SellerView } from "@/lib/types";
 import { activeProvider, useWallet } from "@/lib/wallet";
 
@@ -131,17 +131,27 @@ export function useOrder(id: number | null, initial?: OrderView) {
   return { order: r.data, error: r.error, loading: r.loading, reload: r.reload };
 }
 
-// --- Wallet balances, read through the connected wallet (no API route for them) --------------------------------
+// --- Wallet balances, read from QIE's public RPC (CORS-open) -------------------------------------------------------
+// Not through the wallet: QIE Wallet refuses some dapp-initiated eth_call requests, which broke checkout there.
 
 const word = (address: string) => address.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
+async function rpc(method: string, params: unknown[]): Promise<string> {
+  const res = await fetch(CHAIN.rpcUrls[0], {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const body = (await res.json()) as { result?: string; error?: { message?: string } };
+  if (body.error || body.result === undefined) throw new Error(body.error?.message ?? `RPC ${method} failed`);
+  return body.result;
+}
+
 async function readBalances(address: Address): Promise<Balances> {
-  const eth = activeProvider();
-  if (!eth) throw new Error("No wallet");
-  const call = (data: string) =>
-    eth.request({ method: "eth_call", params: [{ to: ADDRESSES.qusdc, data }, "latest"] }) as Promise<string>;
+  if (!activeProvider()) throw new Error("No wallet");
+  const call = (data: string) => rpc("eth_call", [{ to: ADDRESSES.qusdc, data }, "latest"]);
   const [wei, bal, allow] = await Promise.all([
-    eth.request({ method: "eth_getBalance", params: [address, "latest"] }) as Promise<string>,
+    rpc("eth_getBalance", [address, "latest"]),
     call(`0x70a08231${word(address)}`), // balanceOf(address)
     call(`0xdd62ed3e${word(address)}${word(ADDRESSES.fides)}`), // allowance(owner, Fides)
   ]);

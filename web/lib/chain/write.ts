@@ -7,6 +7,7 @@ import {
   BrowserProvider,
   Contract,
   Interface,
+  JsonRpcProvider,
   type ContractTransactionResponse,
   type Eip1193Provider,
   type JsonRpcSigner,
@@ -46,11 +47,33 @@ const iface = new Interface(abi);
 const q = (v: unknown) => `${(Number(v) / 1e6).toFixed(2)} QUSDC`;
 type Fail = Extract<TxResult, { ok: false }>;
 
-/** QIE's eth_estimateGas can come in under what a call needs: a QIEDEX swap estimated at 134k ran out of gas on
- *  mainnet (30 Nov 2026), so every write gets a 50 % margin. Unused gas isn't charged beyond QIE's own minimum. */
+/** QIE's public RPC (CORS-open). Reads, gas estimates and receipts go through it, so the app behaves the same in
+ *  every wallet: QIE Wallet refuses some dapp-initiated eth_call / eth_estimateGas requests ("missing revert data").
+ *  The wallet is only asked to sign and send. */
+let pub: JsonRpcProvider | undefined;
+const publicRpc = () => (pub ??= new JsonRpcProvider(CHAIN.rpcUrls[0], CHAIN.id, { staticNetwork: true }));
+
+/** QIE's eth_estimateGas can also come in under what a call needs: a QIEDEX swap estimated at 134k ran out of gas
+ *  on mainnet (30 Nov 2026), so every write gets a 50 % margin. Unused gas isn't charged beyond QIE's own minimum. */
 class PaddedBrowserProvider extends BrowserProvider {
   override async estimateGas(tx: Parameters<BrowserProvider["estimateGas"]>[0]): Promise<bigint> {
-    return ((await super.estimateGas(tx)) * 3n) / 2n;
+    let gas: bigint;
+    try {
+      gas = await publicRpc().estimateGas(tx);
+    } catch (error) {
+      // A real revert carries data and becomes a plain sentence; anything else (RPC hiccup): ask the wallet.
+      if ((error as { data?: unknown }).data) throw error;
+      gas = await super.estimateGas(tx);
+    }
+    return (gas * 3n) / 2n;
+  }
+
+  override async call(tx: Parameters<BrowserProvider["call"]>[0]): Promise<string> {
+    return publicRpc().call(tx);
+  }
+
+  override async getTransactionReceipt(hash: string) {
+    return publicRpc().getTransactionReceipt(hash);
   }
 }
 
