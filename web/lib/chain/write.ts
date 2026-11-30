@@ -46,11 +46,19 @@ const iface = new Interface(abi);
 const q = (v: unknown) => `${(Number(v) / 1e6).toFixed(2)} QUSDC`;
 type Fail = Extract<TxResult, { ok: false }>;
 
+/** QIE's eth_estimateGas can come in under what a call needs: a QIEDEX swap estimated at 134k ran out of gas on
+ *  mainnet (30 Nov 2026), so every write gets a 50 % margin. Unused gas isn't charged beyond QIE's own minimum. */
+class PaddedBrowserProvider extends BrowserProvider {
+  override async estimateGas(tx: Parameters<BrowserProvider["estimateGas"]>[0]): Promise<bigint> {
+    return ((await super.estimateGas(tx)) * 3n) / 2n;
+  }
+}
+
 /** A signer on the right chain, or the sentence explaining why not. */
 async function signer(): Promise<JsonRpcSigner | Fail> {
   const eth = activeProvider();
   if (!eth) return { ok: false, error: "No wallet connected. Connect a wallet first." };
-  const provider = new BrowserProvider(eth as Eip1193Provider);
+  const provider = new PaddedBrowserProvider(eth as Eip1193Provider);
   provider.pollingInterval = 1_000; // ethers defaults to 4 s; QIE makes a block every ~3.6 s
   try {
     if ((await provider.getNetwork()).chainId !== BigInt(CHAIN.id))

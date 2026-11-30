@@ -3,10 +3,17 @@ import { Wallet } from "ethers";
 import { readProvider } from "@/lib/chain/read";
 import type { Hex } from "@/lib/types";
 
+/** QIE's eth_estimateGas can come in low (a swap estimated at 134k ran out of gas on mainnet), so pad by 50 %. */
+class PaddedWallet extends Wallet {
+  override async estimateGas(tx: Parameters<Wallet["estimateGas"]>[0]): Promise<bigint> {
+    return ((await super.estimateGas(tx)) * 3n) / 2n;
+  }
+}
+
 /** The relayer wallet, or null when no key is configured. */
 export function relayer(): Wallet | null {
   const key = process.env.RELAYER_PRIVATE_KEY;
-  return key ? new Wallet(key, readProvider()) : null;
+  return key ? new PaddedWallet(key, readProvider()) : null;
 }
 
 let queue: Promise<unknown> = Promise.resolve();
