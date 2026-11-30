@@ -18,7 +18,12 @@ export const metadata: Metadata = {
     "Every Fides bond, listing and order, read live from the contract on QIE Mainnet. Our own test wallets are labelled and counted apart.",
 };
 
-const ROLES = ["Deployer and fee treasury", "Demo buyer", "Relayer (submits riders' delivery codes)"];
+const ROLES = [
+  "Deployer and fee treasury",
+  "Demo buyer",
+  "Relayer (submits riders' delivery codes)",
+  "Founder's own QIE Wallet (dvpoq63551.qie), demo seller",
+];
 
 /** Server time is UTC, so say so rather than guess the viewer's zone. */
 const utc = (unix: number) => `${new Date(unix * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;

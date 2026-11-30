@@ -12,6 +12,7 @@ export const TEAM_WALLETS = [
   "0x1Fd482c2eCa0b72F40e27A0dfFE719bE3c1d285a", // deployer and fee treasury
   "0x802DE18fb4A21D78905e06c91801c43C51e3F7C9", // demo buyer
   "0x4e054F94a9eA0aAa7E852E0cC067940bBbE10218", // relayer (submits riders' delivery codes)
+  "0x1E059B273c138dFF627A370228D4a5490792Bc82", // founder's own QIE Wallet (dvpoq63551.qie), demo seller
 ] as const;
 const team = new Set<string>(TEAM_WALLETS.map((a) => a.toLowerCase()));
 export const isTeam = (address: string) => team.has(address.toLowerCase());
