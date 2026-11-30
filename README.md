@@ -10,14 +10,14 @@
 
 Built for **QIE Mainnet Hackathon 3.0**
 
-[![QIE Mainnet](https://img.shields.io/badge/QIE-mainnet%20%C2%B7%20chain%201990-0B7A48?style=flat-square)](https://mainnet.qie.digital/address/CONTRACT_ADDRESS_TBD)
+[![QIE Mainnet](https://img.shields.io/badge/QIE-mainnet%20%C2%B7%20chain%201990-0B7A48?style=flat-square)](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)
 [![Solidity](https://img.shields.io/badge/solidity-0.8.24-0C0A08?style=flat-square)](contracts/contracts/Fides.sol)
 [![Next.js](https://img.shields.io/badge/next.js-16-0C0A08?style=flat-square)](web)
 [![Tests](https://img.shields.io/badge/tests-45%20contract%20%2B%206%20web%20passing-0B7A48?style=flat-square)](contracts/test)
 [![Coverage](https://img.shields.io/badge/Fides.sol%20coverage-100%25%20lines-0B7A48?style=flat-square)](contracts/test)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0C0A08?style=flat-square)](LICENSE)
 
-**[▶ Open the live app](https://usefides.vercel.app)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/CONTRACT_ADDRESS_TBD)** · **[🎬 Demo video](VIDEO_URL_TBD)** · **[🔌 Trust API](#-a-trust-api-for-other-apps)**
+**[▶ Open the live app](https://usefides.vercel.app)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)** · **[🎬 Demo video](VIDEO_URL_TBD)** · **[🔌 Trust API](#-a-trust-api-for-other-apps)**
 
 </div>
 
@@ -328,7 +328,7 @@ DEPLOYER_PRIVATE_KEY=            # deploys Fides and receives the 1 % fee
 RELAYER_PRIVATE_KEY=             # hot wallet for riders' codes and the gas drip; keep ~1 QIE on it
 
 # web (Vercel env)
-NEXT_PUBLIC_FIDES_ADDRESS=CONTRACT_ADDRESS_TBD
+NEXT_PUBLIC_FIDES_ADDRESS=0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa
 NEXT_PUBLIC_FIDES_BLOCK=         # deploy block, where event scans start
 RELAYER_PRIVATE_KEY=
 ```
