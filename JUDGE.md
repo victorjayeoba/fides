@@ -22,7 +22,8 @@
 ## Each judging criterion, with its proof
 
 ### Innovation (30 %)
-- QIE's own site lists **Trust Bonds** as "planned and not live yet". Fides builds them first and goes further: the bond **pays the buyer back**, where QIE's plan has it only as a reputation signal.
+- **The first working version of QIE's own "Trust Bonds".** QIE's site lists them as "planned and not live yet". Fides ships them on mainnet and goes further: the bond **pays the buyer back**, where QIE's plan has it only as a reputation signal.
+- **Trust infrastructure, not just a shop.** Every seller's bond and record (delivered, claimed, refunded, selling since) is **public on-chain state**. Any marketplace, bot or lender can read it through our open trust API (`/api/v1/sellers/<name>.qie`, CORS open) or straight from the contract. The record follows the seller's wallet and `.qie` name across QIE.
 - **Disputes are settled without a judge.** Only the buyer's delivery code can mark an order delivered (only its hash is on-chain). With no code by the deadline, the buyer can claim.
 - The seller is **paid at checkout**, not after delivery the way escrow works. Small sellers need that cash to buy stock, and the buyer is protected by the bond instead.
 - **The rider needs no wallet and no app:** a normal phone camera opens the QR link, and our relayer submits the code.
@@ -49,13 +50,13 @@
 - Seller pages have link previews for WhatsApp and Instagram showing the bond and record.
 
 ### Mainnet integration (15 %)
-| QIE component | How Fides uses it |
-|---|---|
-| **QUSDC** | Bonds and payments ([`0x3F43…5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5)) |
-| **QIE Wallet** | Detected first via EIP-6963 (`me.qiewallet`), then `window.qie` |
-| **QIE ID (`.qie` names)** | Seller pages at `/s/<name>.qie`, resolved and reverse-checked through QIE's own MCP name service. A **"QIE ID: name.qie, registered on-chain ✓"** badge appears only when the name round-trips to the seller's wallet, and links to the QIE ID record contract. KYC verification isn't readable by third parties yet (QIE's partner trust-score API is "coming December 2026"), so we don't claim it. |
-| **QIEDEX** | Checkout swaps QIE for exactly the QUSDC a buyer is short (`swapETHForExactTokens`) |
-| **QIE Oracle** | QIE/USD price shown at checkout and on the traction page |
+| QIE component | Depth | How Fides uses it |
+|---|---|---|
+| **QUSDC** | **In the contract**: every bond, payment, claim and refund | Bonds and payments ([`0x3F43…5DA5`](https://mainnet.qie.digital/address/0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5)) |
+| **QIE Wallet** | **On-chain in the app**: connect and sign every write | Detected first via EIP-6963 (`me.qiewallet`), then `window.qie` |
+| **QIE ID (`.qie` names)** | **Read via QIE's name service** | Seller pages at `/s/<name>.qie`, resolved and reverse-checked through QIE's own MCP name service. A **"QIE ID: name.qie, registered on-chain ✓"** badge appears only when the name round-trips to the seller's wallet, and links to the QIE ID record contract. KYC verification isn't readable by third parties yet (QIE's partner trust-score API is "coming December 2026"), so we don't claim it. |
+| **QIEDEX** | **On-chain in the app**: real swap transactions | Checkout swaps QIE for exactly the QUSDC a buyer is short (`swapETHForExactTokens`) |
+| **QIE Oracle** | **Read from chain**: live price shown to users | QIE/USD price shown at checkout and on the traction page |
 
 **Mainnet transactions** (explorer links):
 - Deploy: [`0x487e01ee…`](https://mainnet.qie.digital/tx/0x487e01eee7a5f9a8259eef05b3c3913fbb1dcdca397f6374e21fb666b7bb4dc6)
@@ -70,6 +71,24 @@
 - **Revenue:** a fixed **1 % fee per order**, written into the contract (`feeBps = 100`, capped at 2 %), paid to the treasury on every sale.
 - **Network effect:** each seller's bond and record lives on-chain and follows their name. Any marketplace can read it through our open **trust API** (`GET /api/v1/sellers/<name>.qie`, CORS open), a trust check other apps don't have to build.
 - **Traction:** see https://usefides.vercel.app/traction. Team and demo wallets are listed separately from outside users, so nothing is inflated.
+
+## Tough questions, answered
+**How is this different from TrueVendor, Veriga, Tola or escrow?**
+- Others help buyers *judge* sellers, record sales, or hold the buyer's money.
+- Fides puts **the seller's money behind the promise**: an undelivered order is **paid back automatically from the bond**, and the seller is **paid at checkout**.
+- Full comparison: [README → Why Fides is different](README.md#why-fides-is-different).
+
+**Who protects the seller?**
+- **No scan, no handover:** the buyer's QR is the receipt, and once it's scanned the buyer can't claim.
+- **Open-box at the door,** then the code.
+- Every claim is recorded against the buyer's wallet, so serial claimers stand out.
+- No admin can take a seller's bond.
+- Details: [README → Seller protection](README.md#seller-protection-who-protects-the-seller).
+
+**Isn't locking 100 % of each order capital-heavy?**
+- The bond only covers orders **open right now**, and each slice **unlocks on delivery**.
+- A 20 QUSDC bond with 1-day deliveries of 10 QUSDC items supports about **60 orders, or 600 QUSDC of sales, a month**, and the seller is paid at checkout.
+- Details: [README → Economics](README.md#economics-bond-capital-is-reused-not-spent).
 
 ## Security and next steps
 - **Verified, reviewed, tested:** the source is verified on the QIE explorer, an independent security review was done with every finding fixed, there are 45 tests including a 400-step invariant walk, and CI runs on every push. A formal third-party audit is the next milestone.

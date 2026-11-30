@@ -6,7 +6,11 @@
 
 ### Sell with money behind your name.
 
-**Seller trust bonds on QIE that actually pay buyers back.** A seller locks **QUSDC** behind their `.qie` name. A buyer pays the seller directly, and the same amount of the seller's bond locks against the order. The rider scans the buyer's delivery QR and the order is delivered. If no scan happens by the deadline, the buyer **claims the full price back from the bond**. Nobody has to judge who is right, and every delivered order and every claim goes on an on-chain record that follows the seller's `.qie` name.
+**The first working version of QIE's own "Trust Bonds": trust infrastructure for social commerce.** QIE's roadmap describes trust bonds as a signal; on Fides the bond **actually pays buyers back**, and every seller's bond and record is a **public on-chain asset** that any app can read through an open trust API.
+
+*Built solo by a student in Lagos, for everyone who has paid an Instagram vendor and never seen the item.*
+
+A seller locks **QUSDC** behind their `.qie` name. A buyer pays the seller directly, and the same amount of the seller's bond locks against the order. The rider scans the buyer's delivery QR and the order is delivered. If no scan happens by the deadline, the buyer **claims the full price back from the bond**. Nobody has to judge who is right, and every delivered order and every claim goes on an on-chain record that follows the seller's `.qie` name.
 
 Built for **QIE Mainnet Hackathon 3.0**
 
@@ -150,6 +154,37 @@ A scammer who takes 100 QUSDC of orders and never delivers loses the 100 QUSDC b
 | When the seller can use the cash | After delivery | **Immediately**, to buy stock |
 | What's left afterwards | Nothing | **A public record** of delivered orders and claims on the seller's `.qie` name |
 
+### Trust infrastructure, not just a shop
+Fides is a storefront, but the real product is the **trust layer underneath it**:
+- **A seller's bond and record are public on-chain state** (bond, locked, delivered, claimed, refunded, selling since). No database, no admin, nothing to fake.
+- **Any app can read them.** Marketplaces, WhatsApp bots, link-in-bio pages and lenders can call `GET /api/v1/sellers/<name>.qie` (open CORS) or read the contract directly to check a seller **before** their users pay.
+- **The record follows the seller.** It's tied to their wallet and `.qie` name, not locked inside our app, so a good record becomes a seller's portable reputation across QIE.
+- **This is the Trust Bonds idea QIE planned,** shipped on mainnet and extended so the bond protects buyers in money, not just in reputation.
+
+### Why Fides is different
+| Project | Its focus | How Fides differs |
+|---|---|---|
+| **TrueVendor** | Helping buyers judge Instagram/WhatsApp sellers through verification and reputation | Fides adds **money behind the promise**: if an order isn't delivered, the buyer is **paid back automatically from the seller's bond**, not just warned |
+| **Veriga** | Customer-confirmed sales records that build merchant credit | Fides protects the **buyer at the moment of paying**, and settles disputes with the buyer's delivery code instead of attestations |
+| **Tola** | Bond-backed savings with a jeweller | Same respect for bonds, different job: Fides uses the bond to **guarantee deliveries** in everyday social commerce |
+| **ProofPay** | Recording payment and delivery claims | Fides **pays out**: an undelivered order is refunded from the bond, on-chain, with no one deciding |
+| **Classic escrow** | Holding the buyer's money until delivery | The seller is **paid at checkout** (cash for stock today), and the buyer is still fully covered |
+
+### Seller protection: "who protects the seller?"
+The delivery code protects **both** sides:
+1. **No scan, no handover.** The buyer's QR is the receipt. The rider or seller hands the item over only after the scan shows **Delivered**, and the rider screen says so in large type. Once delivered, the buyer can't claim.
+2. **Open-box at the door.** The buyer checks the item, *then* shows the code. Wrong item? They keep the code, and the seller takes the item back.
+3. **Bad buyers stand out.** Every claim is recorded on-chain against the buyer's wallet, so serial claimers are visible to every seller and app reading the record.
+4. **Early refunds are cheap and clean.** Out of stock? The seller refunds in one tap, which reads better on their record than a claim.
+5. **No admin can take a seller's bond.** Only the rules can move it, and the rules are public and verified.
+
+### Economics: bond capital is reused, not spent
+A bond only has to cover the orders that are **open right now**, and each order's slice **unlocks the moment it's delivered**:
+- A seller with a **20 QUSDC** bond, selling **10 QUSDC** items with **1-day** delivery, can have 2 orders open at a time. That's about **60 orders, or 600 QUSDC of sales, a month**, from the same 20 QUSDC, which the seller can withdraw any time.
+- The seller is **paid at checkout**, so their working capital goes up, not down, compared with escrow.
+- **Revenue:** a fixed **1 % per order** to the Fides treasury, written into the contract (capped at 2 %). At 600 QUSDC a month per active seller, 1,000 sellers ≈ **6,000 QUSDC a month** in fees.
+- **Roadmap:** tiered coverage and a shared insurance pool, so a strong record can lower how much a seller must lock.
+
 ---
 
 ## How it works
@@ -245,15 +280,20 @@ sequenceDiagram
 
 ## QIE components used
 
-| QIE component | How Fides uses it |
-|---|---|
-| **QIE Mainnet** (chain 1990) | Fides.sol lives here. Pages read it over QIE's JSON-RPC (`rpc1`, falling back to `rpc2` and `rpc3`). QIE has no Multicall3, so the contract has its own batch reads. |
-| **QUSDC** | Bonds, payments, claims and refunds are all QUSDC (6 decimals), a stable dollar for both buyers and sellers. |
-| **QIE Oracle** | A live **QIE/USD** price from QIE's on-chain oracle (`0x3Bc6…3D17`), shown at checkout next to network fees and the QIEDEX swap quote, on the traction page and in the site footer. Also served at `GET /api/v1/price/qie`. |
-| **QIE Wallet** | Connect and sign. The wallet picker collects EIP-6963 wallets and lists QIE Wallet (`me.qiewallet`) first, then MetaMask. |
-| **QIE ID** (`.qie` names) | A seller's page is `/s/tunde.qie`. Names come from QIE's own MCP name service (`mcp.qie.digital`: `qie_resolve_name` / `qie_reverse_lookup`), and a reverse name is shown only if it resolves back to the same address. Such a seller gets a **"QIE ID: tunde.qie, registered on-chain ✓"** badge linking to the QIE ID record store contract that holds the name; sellers without one get a **Get your QIE ID** link. This proves name ownership, not KYC: QIE ID verification is only shared through the partner KYC Share flow, and the partner trust-score API isn't live yet. |
-| **QIEDEX** | A buyer short of QUSDC but holding QIE gets **Swap QIE for QUSDC** at checkout: it buys **exactly the shortfall** (`swapETHForExactTokens`, 2 % slippage cap) and returns any unused QIE. |
-| **QIE coin** | Network fees. A brand-new wallet holding at least 1 QUSDC but no QIE can get 0.01 QIE once, from our relayer, to pay its first order's fees. |
+How deep each integration goes, stated honestly:
+- **In the contract:** the money rules depend on it.
+- **On-chain in the app:** real transactions from the app.
+- **Read from chain:** live data shown to users.
+
+| QIE component | Depth | How Fides uses it |
+|---|---|---|
+| **QIE Mainnet** (chain 1990) | **In the contract** | Fides.sol lives here. Pages read it over QIE's JSON-RPC (`rpc1`, falling back to `rpc2` and `rpc3`). QIE has no Multicall3, so the contract has its own batch reads. |
+| **QUSDC** | **In the contract** | Bonds, payments, claims and refunds are all QUSDC (6 decimals), a stable dollar for both buyers and sellers. |
+| **QIE Oracle** | **Read from chain** | A live **QIE/USD** price from QIE's on-chain oracle (`0x3Bc6…3D17`), shown at checkout next to network fees and the QIEDEX swap quote, on the traction page and in the site footer. Also served at `GET /api/v1/price/qie`. |
+| **QIE Wallet** | **On-chain in the app** | Connect and sign. The wallet picker collects EIP-6963 wallets and lists QIE Wallet (`me.qiewallet`) first, then MetaMask. |
+| **QIE ID** (`.qie` names) | **Read via QIE's name service** | A seller's page is `/s/tunde.qie`. Names come from QIE's own MCP name service (`mcp.qie.digital`: `qie_resolve_name` / `qie_reverse_lookup`), and a reverse name is shown only if it resolves back to the same address. Such a seller gets a **"QIE ID: tunde.qie, registered on-chain ✓"** badge linking to the QIE ID record store contract that holds the name; sellers without one get a **Get your QIE ID** link. This proves name ownership, not KYC: QIE ID verification is only shared through the partner KYC Share flow, and the partner trust-score API isn't live yet. |
+| **QIEDEX** | **On-chain in the app** | A buyer short of QUSDC but holding QIE gets **Swap QIE for QUSDC** at checkout: it buys **exactly the shortfall** (`swapETHForExactTokens`, 2 % slippage cap) and returns any unused QIE. |
+| **QIE coin** | **On-chain** | Network fees. A brand-new wallet holding at least 1 QUSDC but no QIE can get 0.01 QIE once, from our relayer, to pay its first order's fees. |
 
 ---
 
