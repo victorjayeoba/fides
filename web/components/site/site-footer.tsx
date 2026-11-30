@@ -58,7 +58,7 @@ export function SiteFooter() {
                       <Link
                         href={link.href}
                         {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}
-                        className="text-muted-foreground transition-colors hover:text-foreground"
+                        className="link-slide text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {link.label}
                         {ext && (

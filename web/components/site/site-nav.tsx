@@ -14,7 +14,7 @@ const links = [
 
 export function SiteNav() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background">
+    <header className="scroll-shadow sticky top-0 z-50 border-b border-border bg-background">
       <div className="mx-auto flex h-16 max-w-[1260px] items-center gap-10 px-6">
         <Link href="/" aria-label="Fides home" className="inline-flex h-11 items-center">
           <Logo />
@@ -22,7 +22,7 @@ export function SiteNav() {
 
         <nav aria-label="Main" className="hidden gap-7 text-sm md:flex">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="transition-colors hover:text-muted-foreground">
+            <Link key={link.href} href={link.href} className="link-slide transition-colors hover:text-muted-foreground">
               {link.label}
             </Link>
           ))}

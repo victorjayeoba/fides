@@ -55,11 +55,11 @@ export function Hero({ children }: { children: React.ReactNode }) {
             className={buttonVariants({ variant: "yellow", size: "lg", className: "w-full sm:w-auto" })}
           >
             Start selling
-            <ArrowRight aria-hidden="true" />
+            <ArrowRight aria-hidden="true" data-icon="inline-end" />
           </Link>
           <Link
             href={DEMO_SELLER_HREF}
-            className="border-b border-border pb-0.5 text-base transition-colors hover:border-foreground"
+            className="link-slide border-b border-border pb-0.5 text-base"
           >
             See a live seller →
           </Link>

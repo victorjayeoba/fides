@@ -17,7 +17,7 @@ export function ProductMock() {
       <div
         role="img"
         aria-label="Illustration of a Fides seller page for tunde.qie showing 100 QUSDC bonded, 48 delivered and 0 claims, next to a buyer's order with its delivery QR code"
-        className="overflow-hidden rounded-xl border border-border bg-card text-left shadow-[0_1px_2px_rgba(12,10,8,.04),0_24px_60px_-24px_rgba(12,10,8,.14)]"
+        className="overflow-hidden rounded-xl border border-border bg-card text-left shadow-[0_1px_2px_rgba(12,10,8,.04),0_24px_60px_-24px_rgba(12,10,8,.14)] transition-[translate,box-shadow] duration-300 ease-out hover:shadow-[0_2px_4px_rgba(12,10,8,.05),0_36px_80px_-28px_rgba(12,10,8,.22)] motion-safe:hover:-translate-y-1"
       >
         {/* browser chrome */}
         <div aria-hidden="true" className="flex h-[38px] items-center gap-3.5 border-b border-border bg-muted px-3.5">

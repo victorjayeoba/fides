@@ -142,6 +142,68 @@
   }
 }
 
+/* Skeleton shimmer: a soft highlight sweeps left to right across a 200%-wide band. */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes scroll-shadow {
+  to {
+    box-shadow: 0 1px 6px -2px rgb(12 10 8 / 0.12);
+  }
+}
+
+/* Loading block: muted fill, with a shimmer unless the visitor asked for less motion. */
+@utility skeleton {
+  background-color: var(--muted);
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+}
+
+/* Text link whose underline slides in from the left on hover or keyboard focus. */
+@utility link-slide {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 250ms ease-out;
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+}
+
+/* Sticky header: a thin shadow fades in over the first 24 px of scroll. CSS scroll timeline, no JS;
+   browsers without it just keep the border. */
+@utility scroll-shadow {
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-shadow linear both;
+    animation-timeline: scroll();
+    animation-range: 0 24px;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

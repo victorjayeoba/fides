@@ -263,7 +263,7 @@ function ListingRow({ listing, onEdit, onChanged }: { listing: ListingView; onEd
   const small = "inline-flex h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted";
 
   return (
-    <article className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-xl border border-border p-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+    <article className="group/card grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-xl border border-border p-3 transition-colors duration-200 ease-out hover:border-foreground/25 sm:grid-cols-[120px_minmax(0,1fr)]">
       <ListingImage listing={listing} />
       <div className="grid min-w-0 content-start gap-1">
         <div className="flex items-start justify-between gap-2">

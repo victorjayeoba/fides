@@ -21,7 +21,7 @@ export function ListingImage({ listing, className }: { listing: Pick<ListingView
           loading="lazy"
           decoding="async"
           onError={() => setFailed(src)}
-          className="size-full object-cover"
+          className="size-full object-cover transition-transform duration-400 ease-out motion-safe:group-focus-within/card:scale-[1.04] motion-safe:group-hover/card:scale-[1.04]"
         />
       ) : (
         <span aria-hidden="true" className="grid size-full place-items-center bg-gradient-to-br from-muted to-[#ecebe7]">
