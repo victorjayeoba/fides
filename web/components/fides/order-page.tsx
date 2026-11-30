@@ -4,11 +4,13 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Loader2, ScanLine, ShieldCheck, X } from "lucide-react";
+import { motion } from "motion/react";
 
 import { useTx } from "@/components/dashboard/tx-dialog";
 import { Amount, mono, panel } from "@/components/dashboard/ui";
 import { codeKey } from "@/components/fides/checkout";
 import { Countdown, Deadline, useNow } from "@/components/fides/countdown";
+import { DeliveredStamp, Tick, shake } from "@/components/fides/delivered-stamp";
 import { QrCode } from "@/components/fides/delivery-qr";
 import { ListingImage } from "@/components/fides/listing-image";
 import { OrderTimeline } from "@/components/fides/order-timeline";
@@ -77,11 +79,26 @@ function DeliveryCode({ order }: { order: OrderView }) {
   if (code)
     return (
       <div className="grid justify-items-center gap-3 rounded-2xl border border-border p-5 text-center">
-        <div className="w-full max-w-[260px]">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.92, filter: "blur(6px)" }}
+          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="w-full max-w-[260px]"
+        >
           <QrCode text={qrUrl(window.location.origin, order.id, code)} label={`Delivery QR for order #${order.id}`} />
-        </div>
+        </motion.div>
         <p data-testid="delivery-code" className={cn(mono, "text-[22px] tracking-[.05em]")}>
-          {formatCode(code)}
+          {/* Characters fade in left to right; innerText stays the plain code (the e2e reads it). */}
+          {[...formatCode(code)].map((ch, i) => (
+            <motion.span
+              key={i}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.15 + i * 0.02, duration: 0.15 }}
+            >
+              {ch}
+            </motion.span>
+          ))}
         </p>
         <p className="max-w-[34ch] text-sm text-muted-foreground">
           Only show this once you&apos;ve checked your item. Whoever scans it marks the order delivered.
@@ -246,14 +263,19 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
   const [error, setError] = useState<string | null>(null);
   const matches = !!code && hashCode(code) === order.codeHash;
 
+  const succeed = () => {
+    setState("done");
+    if ("vibrate" in navigator) navigator.vibrate(30); // a tap in the rider's hand; phones only
+    refresh();
+  };
+
   const confirm = async () => {
     if (!code) return;
     setState("sending");
     setError(null);
     const r = await relayConfirm(order.id, code);
     if (r.ok) {
-      setState("done");
-      refresh();
+      succeed();
     } else {
       setState("failed");
       setError(r.error);
@@ -267,14 +289,12 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
       title: "Confirm delivery",
       summary: [`Marks order #${order.id} delivered with the buyer's code`, "You pay the network fee"],
       run: () => actions.confirmDelivery(order.id, code),
-      onDone: () => {
-        setState("done");
-        refresh();
-      },
+      onDone: succeed,
     });
   };
 
   const delivered = order.status === "delivered" || state === "done";
+  const success = delivered && (state === "done" || matches);
   const seller = sellerLabel(order.sellerName, order.seller);
   const facts = (
     <>
@@ -283,22 +303,39 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
   );
 
   return (
-    <section aria-labelledby="rider-title" className="grid gap-4 rounded-2xl border-2 border-foreground p-5 sm:p-6">
+    <section
+      aria-labelledby="rider-title"
+      className="relative isolate grid gap-4 overflow-hidden rounded-2xl border-2 border-foreground p-5 sm:p-6"
+    >
+      {success && (
+        <motion.span
+          aria-hidden="true"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 0 }}
+          transition={{ delay: 0.25, duration: 0.3 }}
+          className="pointer-events-none absolute inset-0 -z-10 bg-green-soft"
+        />
+      )}
       <h2 id="rider-title" className="text-[26px] leading-tight tracking-[-0.02em] text-balance sm:text-[32px]">
         Hand over the item only after this shows Delivered.
       </h2>
 
-      {delivered && (state === "done" || matches) ? (
-        <p
+      {success ? (
+        <motion.p
           role="status"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", duration: 0.3, bounce: 0.2 }}
           className="flex items-center gap-3 rounded-xl bg-green px-4 py-4 text-lg text-white"
         >
-          <Check aria-hidden="true" strokeWidth={2.5} className="size-6 shrink-0" />
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15">
+            <Tick className="size-7" delay={0.15} />
+          </span>
           <span>
             Delivered: order #{order.id}, {order.title}, seller {seller}.{" "}
             <Amount value6={order.amount6} className="[&_span]:text-white" /> of bond unlocked. Hand it over.
           </span>
-        </p>
+        </motion.p>
       ) : delivered ? (
         <p role="alert" className="flex items-center gap-3 rounded-xl bg-destructive/10 px-4 py-4 text-destructive">
           <X aria-hidden="true" strokeWidth={2.5} className="size-6 shrink-0" />
@@ -327,14 +364,20 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
             disabled={state === "sending"}
             className={cn(buttonVariants({ size: "lg" }), "h-14 w-full text-[17px]")}
           >
-            {state === "sending" && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
-            Confirm delivery
+            {state === "sending" ? (
+              <>
+                <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+                Confirming on QIE…
+              </>
+            ) : (
+              "Confirm delivery"
+            )}
           </button>
-          <p aria-live="polite" className="text-sm empty:hidden">
+          <p aria-live="polite" className="sr-only">
             {state === "sending" ? "Confirming on QIE…" : null}
           </p>
           {state === "failed" && (
-            <div role="alert" className="grid gap-3 rounded-xl bg-destructive/10 p-4">
+            <motion.div {...shake} role="alert" className="grid gap-3 rounded-xl bg-destructive/10 p-4">
               <p className="text-sm text-destructive">{error}</p>
               <button
                 type="button"
@@ -343,7 +386,7 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
               >
                 {wallet.status === "connected" ? "Confirm with my wallet" : "Use a wallet instead"}
               </button>
-            </div>
+            </motion.div>
           )}
         </>
       )}
@@ -392,7 +435,8 @@ export function OrderPage({
 
   return (
     <div className="mx-auto grid max-w-[640px] gap-6">
-      <header className="grid gap-2">
+      <header className="relative grid gap-2">
+        <DeliveredStamp key={order.status} status={order.status} className="absolute top-1 right-0" />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-[28px] leading-tight tracking-[-0.02em]">Order #{order.id}</h1>
           <StatusBadge status={order.status} testId="order-status" />

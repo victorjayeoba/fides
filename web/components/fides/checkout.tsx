@@ -2,10 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Check, Loader2 } from "lucide-react";
+import { ArrowUpRight, Loader2 } from "lucide-react";
+import { motion } from "motion/react";
 
 import { useTx } from "@/components/dashboard/tx-dialog";
 import { mono } from "@/components/dashboard/ui";
+import { Tick } from "@/components/fides/delivered-stamp";
 import { useQiePrice } from "@/components/site/qie-price";
 import { buttonVariants } from "@/components/ui/button";
 import { CHAIN } from "@/lib/chain/config";
@@ -56,6 +58,8 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
     setCodeState(c);
   };
   const [signing, setSigning] = useState(false);
+  // Pay button: "busy" while the wallet signs and QIE confirms, "paid" (green ✓) for the moment before /o/<id>.
+  const [payState, setPayState] = useState<"idle" | "busy" | "paid">("idle");
   const [signError, setSignError] = useState<string | null>(null);
 
   const price = BigInt(listing.price6);
@@ -179,17 +183,25 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
         const c = codeRef.current;
         if (!c || c.address !== getWallet().address)
           return { ok: false, error: "Create your delivery code again before paying." };
-        const r = await actions.placeOrder({
-          listingId: listing.id,
-          price6: price,
-          deliveryWindow: listing.deliveryWindow,
-          salt: c.salt,
-          codeHash: c.codeHash,
-        });
+        setPayState("busy");
+        const r = await actions
+          .placeOrder({
+            listingId: listing.id,
+            price6: price,
+            deliveryWindow: listing.deliveryWindow,
+            salt: c.salt,
+            codeHash: c.codeHash,
+          })
+          .catch((e: unknown) => {
+            setPayState("idle");
+            throw e;
+          });
+        setPayState(r.ok ? "paid" : "idle");
         if (r.hash) setCode(null); // it reached the chain (paid or reverted): never reuse this code
         return r;
       },
-      onDone: (r) => router.push(r.orderId ? `/o/${r.orderId}` : "/orders"),
+      // Hold the green "Paid" for a beat, then go to the order.
+      onDone: (r) => setTimeout(() => router.push(r.orderId ? `/o/${r.orderId}` : "/orders"), 600),
     });
   };
 
@@ -307,7 +319,7 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
     {
       title: "Create your delivery code",
       done: codeReady,
-      detail: codeReady ? (
+      detail: codeReady || payState === "paid" ? (
         "Ready. You'll see it on your order page."
       ) : code ? (
         <span className="text-destructive">You switched wallets. Create your delivery code again.</span>
@@ -316,21 +328,40 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
       ) : (
         "Your wallet signs a message. Free, and it moves no money."
       ),
-      action: codeReady ? undefined : (
+      action: codeReady ? (
+        <motion.span
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", duration: 0.3, bounce: 0.45 }}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-soft px-3 text-sm text-green"
+        >
+          Code ready
+          <Tick className="size-3.5" delay={0.1} />
+        </motion.span>
+      ) : (
         <button
           type="button"
           disabled={!approved || signing || own}
           onClick={() => void createCode()}
           className={cn(buttonVariants(), "h-11")}
         >
-          {signing && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
-          Create delivery code
+          {/* Both labels share one grid cell so the button keeps its width; the hidden one has no accessible name. */}
+          <span className="grid justify-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+            <span className={cn(signing && "invisible")}>Create delivery code</span>
+            <span className={cn("inline-flex items-center gap-2", !signing && "invisible")}>
+              <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+              Waiting for your wallet…
+            </span>
+          </span>
         </button>
       ),
     },
   ];
 
   const ready = onQie && fees && funds && approved && codeReady && !own;
+  const paid = payState === "paid";
+  // The step the buyer is on gets a brief tint, so the eye follows the flow down the list.
+  const current = paid ? -1 : rows.findIndex((r) => !r.done);
 
   return (
     <div className="grid gap-4">
@@ -339,40 +370,91 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
           This is your own listing. Buyers pay from a different wallet.
         </p>
       )}
-      <ol className="divide-y divide-border rounded-2xl border border-border">
-        {rows.map((row, i) => (
-          <li key={row.title} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:flex-nowrap sm:px-5">
+      <ol className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
+        {rows.map((row, i) => {
+          // After paying, the polled balances drop (allowance, QUSDC): keep every step ticked until we move on.
+          const done = row.done || paid;
+          return (
+          <li
+            key={row.title}
+            className="relative isolate flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:flex-nowrap sm:px-5"
+          >
+            {i === current && (
+              <motion.span
+                aria-hidden="true"
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 0 }}
+                transition={{ delay: 0.35, duration: 0.3 }}
+                className="pointer-events-none absolute inset-0 -z-10 bg-yellow/25"
+              />
+            )}
+            {i < rows.length - 1 && (
+              // The line down to the next step's circle; it fills green once this step is done.
+              <span
+                aria-hidden="true"
+                className="absolute top-11 bottom-[calc(-1rem-1px)] left-[calc(1rem+13px)] w-0.5 bg-border sm:left-[calc(1.25rem+13px)]"
+              >
+                <span
+                  className={cn(
+                    "absolute inset-0 origin-top bg-green transition-transform duration-300 ease-out motion-reduce:transition-none",
+                    done ? "scale-y-100" : "scale-y-0",
+                  )}
+                />
+              </span>
+            )}
             <span
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-full border",
-                row.done ? "border-green bg-green text-white" : "border-border text-muted-foreground",
+                "grid size-7 shrink-0 place-items-center rounded-full border transition-colors duration-200",
+                done ? "border-green bg-green text-white" : "border-border bg-background text-muted-foreground",
               )}
             >
-              {row.done ? (
-                <Check aria-hidden="true" strokeWidth={2.5} className="size-4" />
-              ) : (
-                <span className="font-mono text-xs">{i + 1}</span>
-              )}
+              {done ? <Tick className="size-4" /> : <span className="font-mono text-xs">{i + 1}</span>}
             </span>
             <div className="min-w-0 flex-1 basis-[calc(100%-2.75rem)] sm:basis-auto">
               <p>
                 {row.title}
-                <span className="sr-only">{row.done ? " (done)" : " (not done)"}</span>
+                <span className="sr-only">{done ? " (done)" : " (not done)"}</span>
               </p>
               {row.detail && <div className="mt-0.5 text-sm text-muted-foreground">{row.detail}</div>}
             </div>
-            {row.action && <div className="ml-11 shrink-0 sm:ml-0 sm:self-center">{row.action}</div>}
+            {row.action && !paid && <div className="ml-11 shrink-0 sm:ml-0 sm:self-center">{row.action}</div>}
           </li>
-        ))}
+          );
+        })}
       </ol>
 
       <button
         type="button"
-        disabled={!ready}
+        disabled={!ready && !paid}
         onClick={pay}
-        className={cn(buttonVariants({ variant: "yellow", size: "lg" }), "h-14 w-full text-[17px]")}
+        className={cn(
+          buttonVariants({ variant: "yellow", size: "lg" }),
+          "h-14 w-full text-[17px] transition-colors duration-200",
+          paid && "pointer-events-none bg-green text-white hover:bg-green",
+        )}
       >
-        Pay {qusdcText(price)}
+        {/* Keyed so each label fades in over the last. */}
+        <motion.span
+          key={payState}
+          initial={payState === "idle" ? false : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="inline-flex items-center gap-2"
+        >
+          {payState === "busy" ? (
+            <>
+              <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+              Confirm in your wallet…
+            </>
+          ) : paid ? (
+            <>
+              <Tick className="size-5" />
+              Paid
+            </>
+          ) : (
+            <>Pay {qusdcText(price)}</>
+          )}
+        </motion.span>
       </button>
       <p className="text-center text-xs text-muted-foreground">
         The seller is paid at once. Your money is covered by their bond until the item is delivered.

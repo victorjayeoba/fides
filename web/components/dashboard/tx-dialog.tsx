@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowUpRight, Check, Loader2, Wallet, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Loader2, Wallet, X } from "lucide-react";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
+
+import { Tick, shake } from "@/components/fides/delivered-stamp";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -42,6 +45,17 @@ function HashLink({ hash }: { hash: string }) {
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );
+}
+
+/** "2.3" counting up from 0.0 in 300 ms. */
+function CountUp({ to }: { to: number }) {
+  const v = useMotionValue(0);
+  const text = useTransform(v, (n) => n.toFixed(1));
+  useEffect(() => {
+    const c = animate(v, to, { duration: 0.3, ease: "easeOut" });
+    return () => c.stop();
+  }, [v, to]);
+  return <motion.span className="tabular-nums">{text}</motion.span>;
 }
 
 /**
@@ -128,10 +142,17 @@ function TxDialog({ request, onClose }: { request: TxRequest; onClose: () => voi
           {phase === "done" && result?.ok && (
             <>
               <p className="inline-flex items-center gap-2 text-green">
-                <span className="grid size-6 place-items-center rounded-full bg-green-soft">
-                  <Check aria-hidden="true" strokeWidth={2.5} className="size-3.5" />
+                <motion.span
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", duration: 0.3, bounce: 0.4 }}
+                  className="grid size-6 place-items-center rounded-full bg-green-soft"
+                >
+                  <Tick className="size-3.5" delay={0.12} />
+                </motion.span>
+                <span>
+                  Confirmed in <CountUp to={Number(seconds)} /> s
                 </span>
-                Confirmed in {seconds} s
               </p>
               {result.changes.length > 0 && (
                 <ul className="grid gap-1.5 rounded-lg border border-border p-3.5 text-sm">
@@ -152,9 +173,9 @@ function TxDialog({ request, onClose }: { request: TxRequest; onClose: () => voi
           {phase === "failed" && result && !result.ok && (
             <>
               <p className="flex items-start gap-2 text-destructive">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-destructive/10">
+                <motion.span {...shake} className="grid size-6 shrink-0 place-items-center rounded-full bg-destructive/10">
                   <X aria-hidden="true" strokeWidth={2.5} className="size-3.5" />
-                </span>
+                </motion.span>
                 {result.error}
               </p>
               {result.hash ? (

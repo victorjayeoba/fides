@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { motion } from "motion/react";
 
 import { countdown, deadlineText } from "@/lib/format";
 
@@ -43,7 +44,16 @@ export function Countdown({ to, className }: { to: number; className?: string })
   const t = useNow();
   return (
     <span className={className ?? "font-mono tabular-nums"}>
-      <span aria-hidden="true">{t === null ? "—" : countdown(to - t)}</span>
+      <span aria-hidden="true">
+        {t === null
+          ? "—"
+          : // Keyed by position and digit: only the digits that change remount and fade in.
+            [...countdown(to - t)].map((ch, i) => (
+              <motion.span key={`${i}${ch}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                {ch}
+              </motion.span>
+            ))}
+      </span>
       {/* After mount only: the date is in the viewer's zone, which the server (UTC) can't know (React #418). */}
       {t !== null && <span className="sr-only">until {deadlineText(to)}</span>}
     </span>
