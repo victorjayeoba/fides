@@ -226,7 +226,7 @@ curl https://usefides.vercel.app/api/v1/sellers/<name>.qie
 
 ## Traction
 
-TRACTION_TBD
+Live, honest numbers straight from the contract: **https://usefides.vercel.app/traction** (also as JSON at `/api/v1/traction`). Our own test and demo wallets are listed separately from outside users, so nothing is inflated.
 
 ---
 
