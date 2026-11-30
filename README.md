@@ -1,0 +1,362 @@
+<div align="center">
+
+<img src="web/app/icon.svg" width="64" alt="Fides logo" />
+
+# Fides
+
+### Sell with money behind your name.
+
+**Seller trust bonds on QIE that actually pay buyers back.** A seller locks **QUSDC** behind their `.qie` name. A buyer pays the seller directly, and the same amount of the seller's bond locks against the order. The rider scans the buyer's delivery QR and the order is delivered. If no scan happens by the deadline, the buyer **claims the full price back from the bond**. Nobody has to judge who is right, and every delivered order and every claim goes on an on-chain record that follows the seller's `.qie` name.
+
+Built for **QIE Mainnet Hackathon 3.0**
+
+[![QIE Mainnet](https://img.shields.io/badge/QIE-mainnet%20%C2%B7%20chain%201990-0B7A48?style=flat-square)](https://mainnet.qie.digital/address/CONTRACT_ADDRESS_TBD)
+[![Solidity](https://img.shields.io/badge/solidity-0.8.24-0C0A08?style=flat-square)](contracts/contracts/Fides.sol)
+[![Next.js](https://img.shields.io/badge/next.js-16-0C0A08?style=flat-square)](web)
+[![Tests](https://img.shields.io/badge/tests-45%20contract%20%2B%206%20web%20passing-0B7A48?style=flat-square)](contracts/test)
+[![Coverage](https://img.shields.io/badge/Fides.sol%20coverage-100%25%20lines-0B7A48?style=flat-square)](contracts/test)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0C0A08?style=flat-square)](LICENSE)
+
+**[▶ Open the live app](https://usefides.vercel.app)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/CONTRACT_ADDRESS_TBD)** · **[🎬 Demo video](VIDEO_URL_TBD)** · **[🔌 Trust API](#-a-trust-api-for-other-apps)**
+
+</div>
+
+---
+
+<div align="center">
+<img src="docs/screenshots/landing.png" width="880" alt="Fides landing page with the headline 'Sell with money behind your name.'" />
+<br/>
+<sub><b>usefides.vercel.app</b> · the pitch in one line, with the seller console one click away.</sub>
+</div>
+
+<br/>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/seller.png" alt="A seller's public page with their bond and record" /><br/>
+<sub><b>Seller page.</b> The link a seller puts in their bio: QUSDC bonded, orders delivered, claims and "selling since", read straight from the contract, above their listings.</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/checkout.png" alt="Checkout steps for a listing" /><br/>
+<sub><b>Checkout.</b> One checklist: wallet, QIE network, fees, QUSDC (with a QIEDEX swap if short), approve exactly the price, create the delivery code, pay.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/order-qr.png" alt="The buyer's order page with the delivery QR code" /><br/>
+<sub><b>Buyer's order page.</b> The delivery QR, the code typed out as a fallback, and a countdown to the deadline. "Only show this once you've checked your item."</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/rider.png" alt="The rider's confirm screen after scanning the QR" /><br/>
+<sub><b>Rider view.</b> Opened by scanning the QR with a normal phone camera, no wallet. "Hand over the item only after this shows Delivered": order, item, amount and seller to check, then <b>Confirm delivery</b>.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/dashboard.png" alt="The seller console overview" /><br/>
+<sub><b>Seller console.</b> What needs doing next, in order: lock a bond, add a first listing, deliver or refund any order a buyer can now claim.</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/bond.png" alt="The seller's bond page with deposit and withdraw" /><br/>
+<sub><b>Bond.</b> Deposit QUSDC, see what's locked by open orders and what's free, and withdraw only the free part.</sub>
+</td>
+</tr>
+</table>
+
+---
+
+## The problem
+
+Buying from vendors on Instagram, WhatsApp or TikTok runs on blind trust. You pay first and hope the item arrives. Some vendors vanish with the money, and the buyer has no way back. Honest vendors lose too: they can't *prove* they're honest, so buyers hesitate.
+
+## The idea
+
+**Tunde sells sneakers on Instagram.** He locks 100 QUSDC against `tunde.qie`. His Fides page shows *100 QUSDC bonded · 48 delivered · 0 claims*, and the link goes in his bio.
+
+**Ada orders a 40 QUSDC pair.** Her money goes **straight to Tunde**, so he can buy stock today. At the same moment, 40 QUSDC of his bond locks against her order, and her order page shows a delivery QR.
+
+- **The rider arrives.** Ada checks the shoes. If they're right, the rider scans her QR. The order is **delivered** and Tunde's 40 QUSDC of bond unlocks.
+- **The shoes never come**, or they're wrong and Ada keeps her QR. After the deadline Ada taps **Claim** and gets **40 QUSDC back from Tunde's bond**, in that same transaction. No support ticket, no judge.
+
+A scammer who takes 100 QUSDC of orders and never delivers loses the 100 QUSDC bond to the buyers. Scamming stops paying.
+
+### A bond, not escrow
+
+| | Escrow | Fides |
+|---|---|---|
+| Where the buyer's money goes | Waits in the middle until delivery | **Straight to the seller**, at checkout |
+| What protects the buyer | Their own payment, held back | **The seller's bond**, locked per order |
+| When the seller can use the cash | After delivery | **Immediately**, to buy stock |
+| What's left afterwards | Nothing | **A public record** of delivered orders and claims on the seller's `.qie` name |
+
+---
+
+## How it works
+
+```mermaid
+flowchart TD
+    S(["Seller · tunde.qie"]) -->|"deposit QUSDC"| BOND["Bond in Fides<br/><sub>free + locked</sub>"]
+    BUY(["Buyer"]) -->|"placeOrder · one transaction"| PAY["Seller paid now<br/><sub>price − 1 % to the seller · 1 % fee</sub>"]
+    PAY --> LOCK["Same amount of bond locks<br/><sub>open orders never exceed the bond</sub>"]
+    BOND --- LOCK
+    LOCK --> Q{"Buyer's QR<br/>scanned?"}
+    Q -->|"rider scans · or buyer taps Received"| DEL["Delivered<br/><sub>bond unlocks · +1 delivered</sub>"]
+    Q -->|"no scan and the deadline passes"| CLAIM["Buyer claims<br/><sub>full price paid from the bond · +1 claim</sub>"]
+    LOCK -->|"seller can't deliver"| REF["Seller refunds<br/><sub>full price from the bond · +1 refund</sub>"]
+    DEL --> REC[("Public record<br/><sub>on the seller's .qie name</sub>")]
+    CLAIM --> REC
+    REF --> REC
+
+    classDef user fill:#0C0A08,stroke:#0C0A08,color:#FFFFFF;
+    classDef chain fill:#0B7A48,stroke:#0B7A48,color:#FFFFFF;
+    classDef bad fill:#FFFFFF,stroke:#B42318,color:#B42318,stroke-width:2px;
+    class S,BUY user
+    class BOND,PAY,LOCK,DEL,REC chain
+    class CLAIM,REF bad
+```
+
+| Step | What happens | In [Fides.sol](contracts/contracts/Fides.sol) |
+|---|---|---|
+| **Bond** | The seller locks QUSDC. They can withdraw any time, but only the part not covering an open order. | `deposit`, `withdraw` → `ExceedsFree` |
+| **List** | A fixed price (min 0.10 QUSDC) and a delivery window (5 minutes to 60 days). The title never changes, so a pay link always sells what it said. | `createListing`, `updateListing` |
+| **Order** | The buyer pays the seller directly and the same amount of bond locks. Refused if the seller's free bond doesn't cover it. | `placeOrder` → `NotCovered` |
+| **Deliver** | Anyone holding the buyer's code submits it: the rider (through our relayer), the seller, or the buyer taps "Received". No money moves; the bond unlocks. | `confirmDelivery`, `confirmReceived` |
+| **Claim** | After the deadline with no delivery, the buyer takes the full price from the bond. | `claim` → `TooEarly` before the deadline |
+| **Refund** | A seller who can't deliver pays the buyer back early, which reads better on their record than a claim. | `refund` |
+
+The deadline only opens the right to claim. A late seller can still deliver until the buyer actually claims.
+
+---
+
+## The hard part: a promise that holds with nobody watching
+
+Two things have to be true for a bond to mean anything: **every open order is fully backed**, and **only the buyer can say "delivered"**. Fides gets both without an admin, a database or a judge.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Buyer's wallet
+    participant W as Fides app
+    participant F as Fides.sol
+    participant Q as QUSDC
+    participant R as Rider's phone
+    participant X as /api/relay/confirm
+
+    W->>B: approve(Fides, exactly the price)
+    W->>W: salt = 32 random bytes
+    W->>B: personal_sign("Fides delivery code … Order key: salt") · free, moves no money
+    B-->>W: signature
+    W->>W: code = first 10 bytes of keccak256(signature)<br/>codeHash = keccak256(code)
+    W->>F: placeOrder(listingId, price, window, salt, codeHash)
+    F->>F: terms unchanged? code hash never used? free bond ≥ price?<br/>locked += price
+    F->>Q: buyer → seller (price − 1 %) · buyer → treasury (1 %)
+    Note over B,F: Seller paid. Bond locked. The code exists only on the buyer's device.
+
+    B->>R: shows QR of /o/12#35;c=CODE after checking the item
+    R->>X: POST { orderId, code }
+    X->>F: order Open? keccak256(code) == codeHash? (before any gas)
+    X->>F: confirmDelivery(12, code) from the relayer wallet
+    F->>F: Delivered · locked −= price · delivered += 1
+    X-->>R: tx hash · "Delivered. Hand it over."
+```
+
+- **Open orders never exceed the bond.** `placeOrder` refuses any order the seller's free bond (`bond − locked`) doesn't cover, and `withdraw` only releases the free part. A seeded **400-step random walk** ([invariant.test.ts](contracts/test/invariant.test.ts)) over 3 sellers and 4 buyers, many steps with deliberately wrong inputs, checks after every step that each seller's `locked` equals their open orders, `locked ≤ bond`, Fides holds exactly the sum of all bonds, and every balance moved exactly as expected. With the unit tests that's **45 tests and 100 % of lines and functions in Fides.sol** (`npx hardhat coverage`; 88.9 % of branches).
+- **The delivery code comes from the buyer's wallet signature, and only its hash is on-chain.** It's 80 bits, shown as 16 Crockford base32 characters (`7V7B-XG7F-6SPD-M9KN`). The QR puts it after the `#` in the URL, which browsers never send to servers. The buyer can re-create it on any device by signing again. [lib/code.ts](web/lib/code.ts) and [code-vector.test.ts](contracts/test/code-vector.test.ts) assert the same fixed vector, so the browser and the contract can't disagree.
+- **Codes are single-use.** A code hash can back one order, ever (`CodeUsed`), so a retried checkout can't create two orders that one revealed code would both deliver.
+- **The price can't change under the buyer.** The buyer's transaction carries the price and window they saw; if the seller changed them meanwhile, it fails with `TermsChanged` instead of charging more.
+- **No admin keys, no pause, no upgrades.** The token, treasury and fee are `immutable`. Nobody, including us, can move a seller's bond.
+- **Fixed 1 % fee, capped at 2 %.** The constructor refuses a fee above 2 % (`FeeTooHigh`); the deploy script sets 1 %. Fides itself keeps nothing from an order: it holds only bonds.
+- **Minimum price 0.10 QUSDC.** Below that the 1 % fee rounds to zero, and fake "delivered" records would cost nothing to farm.
+- **The relayer can't do anything a stranger couldn't.** `confirmDelivery` is open to anyone with the code. The relayer checks the code against the hash before it spends gas, and is rate-limited to 10 a minute per IP. If it's down, the seller confirms with their own wallet.
+- Every write is `nonReentrant`, follows checks → state changes → token transfers, and uses OpenZeppelin's `SafeERC20`.
+
+> [!WARNING]
+> **Fides has not been audited.** Keep bonds small (tens of QUSDC, not thousands). The known limits, like a buyer taking the item and refusing the code ("no scan, no handover"), are written up honestly in **[SECURITY.md](SECURITY.md)**.
+
+---
+
+## QIE components used
+
+| QIE component | How Fides uses it |
+|---|---|
+| **QIE Mainnet** (chain 1990) | Fides.sol lives here. Pages read it over QIE's JSON-RPC (`rpc1`, falling back to `rpc2` and `rpc3`). QIE has no Multicall3, so the contract has its own batch reads. |
+| **QUSDC** | Bonds, payments, claims and refunds are all QUSDC (6 decimals). No price oracle needed: everything is in the same dollar token. |
+| **QIE Wallet** | Connect and sign. The wallet picker collects EIP-6963 wallets and lists QIE Wallet (`me.qiewallet`) first, then MetaMask. |
+| **`.qie` names** | A seller's page is `/s/tunde.qie`. Names come from QIE's own MCP name service (`mcp.qie.digital`: `qie_resolve_name` / `qie_reverse_lookup`). A reverse name is shown only if it resolves back to the same address. |
+| **QIEDEX** | A buyer short of QUSDC but holding QIE gets **Swap QIE for QUSDC** at checkout: it buys **exactly the shortfall** (`swapETHForExactTokens`, 2 % slippage cap) and returns any unused QIE. |
+| **QIE coin** | Network fees. A brand-new wallet holding at least 1 QUSDC but no QIE can get 0.01 QIE once, from our relayer, to pay its first order's fees. |
+
+---
+
+## 🔌 A trust API for other apps
+
+A seller's bond and record live on-chain, so any marketplace or chat bot can check a seller before its users pay. Every `/api/v1/*` route is public, read-only and sends `Access-Control-Allow-Origin: *`. Amounts are 6-decimal QUSDC integer strings; errors look like `{ "error": { "code", "message" } }`.
+
+| Route | Returns |
+|---|---|
+| `GET /api/v1/sellers/:handle` | Bond, locked, free, lifetime volume, `since`, open / delivered / claimed / refunded counts, profile, verified `.qie` name. `:handle` is `tunde.qie`, `tunde` or `0x…`. |
+| `GET /api/v1/sellers/:handle/listings` | The seller's listings, newest first, each with `covered` (the free bond covers its price right now). |
+| `GET /api/v1/sellers/:handle/orders?offset&limit` | `{ orders, total }`, newest first (limit 1–100, default 50). |
+| `GET /api/v1/buyers/:address/orders?offset&limit` | `{ orders, total }` for a buyer. |
+| `GET /api/v1/orders/:id` | One order, with the hashes of the transactions that placed and closed it. |
+| `GET /api/v1/quote/qie?amount6=` | QIE needed to buy exactly that much QUSDC on QIEDEX, plus a 2 % slippage cap. Mainnet only. |
+
+```bash
+curl https://usefides.vercel.app/api/v1/sellers/<name>.qie
+```
+
+```jsonc
+{
+  "address": "0x…",
+  "name": "tunde.qie",
+  "bond6": "100000000",   // 100.00 QUSDC
+  "locked6": "40000000",
+  "free6": "60000000",
+  "volume6": "1960000000",
+  "since": 1795651200,
+  "open": 1, "delivered": 48, "claimed": 0, "refunded": 0,
+  "profile": { "about": "Sneakers, Lagos", "city": "Lagos" }
+}
+```
+
+<sub>Example shape using the Tunde story above, not live data. Types in <a href="web/lib/types.ts">web/lib/types.ts</a>.</sub>
+
+---
+
+## Traction
+
+TRACTION_TBD
+
+---
+
+## Roadmap: the next 90 days
+
+| | Milestone |
+|---|---|
+| 🛍️ | **More sellers in Lagos.** Onboard Instagram and WhatsApp vendors, with real orders and riders using the scan flow. |
+| 🏦 | **Bank-transfer payments.** Let buyers pay by bank transfer, not only in QUSDC, so they don't need crypto to be covered. |
+| ✅ | **QIE ID "verified seller".** A badge next to the bond for sellers who pass QIE ID verification. |
+| 🔖 | **An embeddable trust badge.** A snippet any shop or link-in-bio page can paste, powered by the trust API. |
+| 🔍 | **An audit.** Before raising the "keep bonds small" advice. |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Contract | Solidity 0.8.24 (viaIR, optimizer 200), OpenZeppelin Contracts 5.4 (`SafeERC20`, `ReentrancyGuard`), Hardhat 2.29 + `hardhat-toolbox`, source verified through QIE's Blockscout API |
+| Chain | QIE Mainnet (chain 1990), QUSDC, QIEDEX router, QIE's MCP name service |
+| Web | Next.js 16 (App Router), React 19, ethers 6, EIP-6963 wallets, Tailwind CSS 4, shadcn/ui, Motion, `qrcode` + `jsqr` for the delivery QR and in-app scanner |
+| Server | Next.js route handlers on Vercel: trust API, `.qie` names, rider relayer, gas drip. **No database**: every number comes from the contract. |
+| Tests | Hardhat + Mocha/Chai (45 tests), `node:test` via `tsx` (6 tests), Playwright end-to-end flow |
+
+---
+
+## Project structure
+
+```
+fides/
+├── contracts/
+│   ├── contracts/
+│   │   ├── Fides.sol               # ★ bonds, listings, orders, delivery, claims. No owner, no admin.
+│   │   ├── IFides.sol              # structs, events, errors
+│   │   └── mocks/MockQUSDC.sol     # local test token
+│   ├── test/                       # 45 tests: bond, listing, order, delivery, claim,
+│   │                               #   code vector, 400-step invariant walk
+│   └── scripts/
+│       ├── deploy.ts               # Fides(QUSDC, treasury, 100 bps)
+│       ├── dev-seed.ts             # local chain with orders in every state
+│       └── export-abi.ts
+├── web/                            # Next.js app (Vercel root)
+│   ├── app/
+│   │   ├── (shop)/                 # s/[handle] seller page · pay/[listingId] · o/[orderId] · orders
+│   │   ├── dashboard/              # overview · bond · listings · orders · scan · setup
+│   │   └── api/                    # v1/* trust API · names · relay/confirm · gas-drip · activity · health
+│   ├── lib/
+│   │   ├── code.ts                 # ★ delivery code: signature → code → base32 → hash
+│   │   ├── chain/                  # read.ts (server) · write.ts (browser) · errors.ts · relayer.ts
+│   │   ├── names.ts                # .qie names through QIE's MCP service
+│   │   └── wallet.ts               # EIP-6963, QIE Wallet first
+│   └── e2e/flow.ts                 # bond → list → pay → rider confirms → claim, in Chromium
+├── ARCHITECTURE.md                 # the whole build in plain words
+└── SECURITY.md                     # guarantees, assumptions, known limits
+```
+
+---
+
+## Getting started
+
+Needs Node 22 and npm. Everything runs on a local Hardhat chain with a mock QUSDC; no keys or funds.
+
+```bash
+# 1. Contract: tests, then a local chain (leave it running)
+cd contracts
+npm ci
+npx hardhat test                 # 45 tests
+npx hardhat node
+
+# 2. In a second terminal: deploy and seed it
+#    (writes web/.env.development.local: addresses, demo names tunde.qie / ada.qie, a test relayer key)
+cd contracts
+npx hardhat run scripts/dev-seed.ts --network localhost
+
+# 3. The app
+cd ../web
+npm ci
+npm run dev                      # http://localhost:3000, then open /s/tunde.qie
+```
+
+The end-to-end test drives the real app in Chromium with a scripted test wallet: the seller bonds and lists, the buyer pays and shows the code, a rider with no wallet confirms, and a second order is claimed after its deadline.
+
+```bash
+cd web
+npx playwright install chromium  # once
+npx tsx e2e/flow.ts --base http://localhost:3000
+npm test                         # delivery-code unit tests
+```
+
+<details>
+<summary><b>Mainnet settings</b></summary>
+
+<br/>
+
+```env
+# repo-root .env (git-ignored): used by contracts/scripts/deploy.ts
+DEPLOYER_PRIVATE_KEY=            # deploys Fides and receives the 1 % fee
+RELAYER_PRIVATE_KEY=             # hot wallet for riders' codes and the gas drip; keep ~1 QIE on it
+
+# web (Vercel env)
+NEXT_PUBLIC_FIDES_ADDRESS=CONTRACT_ADDRESS_TBD
+NEXT_PUBLIC_FIDES_BLOCK=         # deploy block, where event scans start
+RELAYER_PRIVATE_KEY=
+```
+
+```bash
+cd contracts
+npx hardhat run scripts/deploy.ts --network qie
+npx hardhat verify --network qie <address> <QUSDC> <treasury> 100
+```
+
+</details>
+
+---
+
+## Credits
+
+Built in Lagos · November 2026 · by [Victor Jayeoba](https://www.victorjayeoba.me)
+
+UI kit adapted from my earlier project, Latera (Sept 2026).
+
+## License
+
+[MIT](LICENSE) © 2026 Victor Jayeoba
+
+---
+
+<div align="center">
+<sub><i>Fides</i> is Latin for good faith, the root of <i>bona fides</i>.</sub>
+<br/>
+<sub>A hackathon project on QIE Mainnet. Not audited: keep bonds small.</sub>
+</div>
