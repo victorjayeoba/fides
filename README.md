@@ -6,7 +6,7 @@
 
 ### Sell with money behind your name.
 
-**The first working version of QIE's own "Trust Bonds": trust infrastructure for social commerce.** QIE's roadmap describes trust bonds as a signal; on Fides the bond **actually pays buyers back**, and every seller's bond and record is a **public on-chain asset** that any app can read through an open trust API.
+**The first working version of QIE's own "Trust Bonds": trust infrastructure for social commerce.** QIE's own site describes trust bonds as "planned and not live yet" and as a signal ([qie.digital](https://www.qie.digital)); on Fides the bond **actually pays buyers back**, and every seller's bond and record is a **public on-chain asset** that any app can read through an open trust API.
 
 *Built solo by a student in Lagos, for everyone who has paid an Instagram vendor and never seen the item.*
 
@@ -44,9 +44,9 @@ Built for **QIE Mainnet Hackathon 3.0**
 |---|---|
 | 🏗️ **QIE's roadmap, shipped and pushed further** | QIE lists **Trust Bonds** as "planned and not live yet". Fides is a working version on mainnet, and its bond **pays the buyer back** instead of only signalling trust. |
 | ⛓️ **Live on mainnet, verified** | [`0xa8F0…4eaa`](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa#code): source verified on the QIE explorer, with real bonds, orders, deliveries and claims on chain. |
-| 🛡️ **Safety you can check** | No owner, no admin keys, no upgrades. **45 tests**, including a **400-step random invariant walk** proving open orders can never exceed the bond, and 100 % line coverage. An independent security review: every finding fixed before deploy ([SECURITY.md](SECURITY.md)). |
+| 🛡️ **Safety you can check** | No owner, no admin keys, no upgrades. **45 tests**, including a **400-step random invariant walk** proving open orders can never exceed the bond, and 100 % line coverage. A dedicated security review: every finding fixed before deploy ([SECURITY.md](SECURITY.md)). |
 | 📱 **No-wallet rider** | The rider confirms delivery with a normal phone camera. No wallet, no app; our relayer pays the gas. |
-| 🧩 **Deep QIE integration** | **QUSDC** · **QIE Wallet** · **QIE ID** (.qie names) · **QIEDEX** (swap the exact shortfall at checkout) · **QIE Oracle** (live QIE/USD) |
+| 🧩 **5 QIE components, each labelled by depth** | **QUSDC** · **QIE Wallet** · **QIE ID** (.qie names) · **QIEDEX** (swap the exact shortfall at checkout) · **QIE Oracle** (live QIE/USD) |
 | 📊 **Honest traction** | A [public traction page](https://usefides.vercel.app/traction) reads every number from the contract and shows our own team wallets separately. |
 | 💼 **Clear business model** | A fixed **1 % fee per order**, written into the contract and capped at 2 %. An open trust API lets any marketplace check a seller. |
 
@@ -55,7 +55,7 @@ Built for **QIE Mainnet Hackathon 3.0**
 | Criterion | What Fides delivers | Proof |
 |---|---|---|
 | **Innovation** (30 %) | The first working **seller trust bond** on QIE: a bond that **automatically pays buyers back**. Disputes settle **without a judge**: only the buyer's delivery code can mark an order delivered. Sellers are **paid at checkout**, not after delivery like escrow. Riders confirm with **just a phone camera**. | [Demo video](https://youtu.be/POQzrBWbu9o) · [How it works](#how-it-works) |
-| **Technical quality** (25 %) | One focused contract, **no admin keys, no pause, no upgrades**. **45 tests**, including a **400-step random invariant walk**; **100 % line and function coverage**; an **independent security review** with every finding fixed before deploy; **CI on every push**; and an end-to-end browser test of the full flow. | [Fides.sol](contracts/contracts/Fides.sol) · [tests](contracts/test) · [SECURITY.md](SECURITY.md) · [CI](https://github.com/victorjayeoba/fides/actions/workflows/ci.yml) |
+| **Technical quality** (25 %) | One focused contract, **no admin keys, no pause, no upgrades**. **45 tests**, including a **400-step random invariant walk**; **100 % line and function coverage**; an **dedicated security review** with every finding fixed before deploy; **CI on every push**; and an end-to-end browser test of the full flow. | [Fides.sol](contracts/contracts/Fides.sol) · [tests](contracts/test) · [SECURITY.md](SECURITY.md) · [CI](https://github.com/victorjayeoba/fides/actions/workflows/ci.yml) |
 | **User experience** (15 %) | Built for phones, where Instagram and WhatsApp buyers already are. Plain words (bond, order, delivered, claim) and **no dead ends**: swap QIE for the exact QUSDC needed, **free first-order gas**, **no-wallet rider**, animated step-by-step checkout, real product photos and WhatsApp-ready link previews. | [Live app](https://usefides.vercel.app) |
 | **Mainnet integration** (15 %) | **Live and verified on QIE mainnet** with real bonds, orders, deliveries and claims, and **5 QIE components** working together (below). | [Contract](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa#code) · [Mainnet proof](#-mainnet-proof) |
 | **Business potential** (15 %) | Social commerce across Africa and Asia runs on blind trust. Fides earns a **fixed 1 % per order**, written into the contract. Every seller's record is a **public on-chain asset**, readable by any marketplace through our **open trust API**. | [Trust API](#-a-trust-api-for-other-apps) · [Traction](https://usefides.vercel.app/traction) |
@@ -173,8 +173,8 @@ Fides is a storefront, but the real product is the **trust layer underneath it**
 ### Seller protection: "who protects the seller?"
 The delivery code protects **both** sides:
 1. **No scan, no handover.** The buyer's QR is the receipt. The rider or seller hands the item over only after the scan shows **Delivered**, and the rider screen says so in large type. Once delivered, the buyer can't claim.
-2. **Open-box at the door.** The buyer checks the item, *then* shows the code. Wrong item? They keep the code, and the seller takes the item back.
-3. **Bad buyers stand out.** Every claim is recorded on-chain against the buyer's wallet, so serial claimers are visible to every seller and app reading the record.
+2. **Inspect, then scan, then hand over.** The buyer inspects the item **while the rider still holds it**. Only after the buyer's code is scanned and the order shows **Delivered** does the item change hands. If the buyer refuses to show the code, the rider leaves **with the item**, so the seller loses nothing and can refund.
+3. **Claims are public.** Every claim is recorded on-chain against the buyer's wallet. Today that's a signal, not a block, because new wallets are free. On the roadmap, sellers can require a buyer record (past delivered orders) above a threshold for high-value items.
 4. **Early refunds are cheap and clean.** Out of stock? The seller refunds in one tap, which reads better on their record than a claim.
 5. **No admin can take a seller's bond.** Only the rules can move it, and the rules are public and verified.
 
@@ -271,7 +271,7 @@ sequenceDiagram
 > - **Source verified** on the QIE explorer
 > - **No owner, no admin keys, no upgrades**
 > - **45 tests**, including a **400-step invariant walk**, with **100 % line coverage**
-> - An **independent security review** with every finding fixed before deploy
+> - An **dedicated security review** with every finding fixed before deploy
 > - **CI** on every push
 >
 > A formal third-party audit is the next step on our roadmap. The full threat analysis, including how "no scan, no handover" protects sellers, is in **[SECURITY.md](SECURITY.md)**.
@@ -346,7 +346,7 @@ Live, honest numbers straight from the contract: **https://usefides.vercel.app/t
 | 🏦 | **Bank-transfer payments.** Let buyers pay by bank transfer, not only in QUSDC, so they don't need crypto to be covered. |
 | ✅ | **QIE ID "verified seller".** A badge next to the bond for sellers who pass QIE ID verification. |
 | 🔖 | **An embeddable trust badge.** A snippet any shop or link-in-bio page can paste, powered by the trust API. |
-| 🔍 | **A formal third-party audit,** building on our internal review, invariant testing and verified source, before larger merchants bond larger amounts. |
+| 🔍 | **A formal third-party audit,** building on our dedicated security review, invariant testing and verified source, before larger merchants bond larger amounts. |
 
 ---
 

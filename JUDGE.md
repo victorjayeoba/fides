@@ -36,7 +36,7 @@
   - every balance change is exactly what the rule predicts.
   - Coverage of `Fides.sol` is 100 % of lines and functions.
   - Run them with `cd contracts; npx hardhat test`.
-- **An independent security review** found 1 high and 2 medium issues before deployment. All are fixed and tested; the details are in [SECURITY.md](SECURITY.md).
+- **A dedicated security review** found 1 high and 2 medium issues before deployment. All are fixed and tested; the details are in [SECURITY.md](SECURITY.md).
   - Delivery codes are now single-use (`CodeUsed`).
   - The scan and rider screens check the order and the seller.
   - The relayer has a send timeout.
@@ -80,7 +80,7 @@
 
 **Who protects the seller?**
 - **No scan, no handover:** the buyer's QR is the receipt, and once it's scanned the buyer can't claim.
-- **Open-box at the door,** then the code.
+- **Inspect, then scan, then hand over:** the buyer inspects the item while the rider still holds it. If they won't show the code, the rider leaves with the item.
 - Every claim is recorded against the buyer's wallet, so serial claimers stand out.
 - No admin can take a seller's bond.
 - Details: [README → Seller protection](README.md#seller-protection-who-protects-the-seller).
@@ -91,6 +91,6 @@
 - Details: [README → Economics](README.md#economics-bond-capital-is-reused-not-spent).
 
 ## Security and next steps
-- **Verified, reviewed, tested:** the source is verified on the QIE explorer, an independent security review was done with every finding fixed, there are 45 tests including a 400-step invariant walk, and CI runs on every push. A formal third-party audit is the next milestone.
+- **Verified, reviewed, tested:** the source is verified on the QIE explorer, a dedicated security review was done with every finding fixed, there are 45 tests including a 400-step invariant walk, and CI runs on every push. A formal third-party audit is the next milestone.
 - **"No scan, no handover":** the delivery code is the handover. The rider screen says so in large type, so a buyer can't take an item and later claim it wasn't delivered.
 - **No database by design:** every number comes straight from the chain, so what you see is exactly what's on QIE.
