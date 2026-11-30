@@ -36,6 +36,13 @@ export function qie(wei: string | bigint) {
   return `${whole.toLocaleString("en-US")}.${frac}`;
 }
 
+/** Dollars: 2.1 → "$2.10"; under $1 keeps `sig` significant digits: usd(0.17508, 4) → "$0.1751", usd(0.000175, 1) → "$0.0002". */
+export const usd = (n: number, sig = 2) =>
+  "$" +
+  (n >= 1
+    ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : n.toLocaleString("en-US", { maximumSignificantDigits: sig }));
+
 /** 101_468 → "1d 04:11:08"; under a day → "04:11:08". */
 export function countdown(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));

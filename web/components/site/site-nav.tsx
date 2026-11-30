@@ -6,8 +6,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "#how", label: "How it works" },
-  { href: "#developers", label: "Developers" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#developers", label: "Developers" },
+  { href: "/traction", label: "Traction" },
   { href: "/orders", label: "My orders" },
 ];
 

@@ -44,7 +44,8 @@ export function Countdown({ to, className }: { to: number; className?: string })
   return (
     <span className={className ?? "font-mono tabular-nums"}>
       <span aria-hidden="true">{t === null ? "—" : countdown(to - t)}</span>
-      <span className="sr-only">until {deadlineText(to)}</span>
+      {/* After mount only: the date is in the viewer's zone, which the server (UTC) can't know (React #418). */}
+      {t !== null && <span className="sr-only">until {deadlineText(to)}</span>}
     </span>
   );
 }

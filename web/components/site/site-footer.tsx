@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 import { Logo } from "@/components/site/logo";
+import { QiePriceTag } from "@/components/site/qie-price";
 import { ADDRESSES, CHAIN, explorerAddress } from "@/lib/chain/config";
 
 const columns = [
@@ -9,6 +10,7 @@ const columns = [
     label: "Product",
     links: [
       { label: "How it works", href: "/#how" },
+      { label: "Traction", href: "/traction" },
       { label: "My orders", href: "/orders" },
       { label: "Seller dashboard", href: "/dashboard" },
     ],
@@ -80,7 +82,10 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-border pt-6 text-xs text-muted-foreground">
           <p>© 2026 Fides · Unaudited contract: keep bonds small.</p>
-          <p>Built on QIE</p>
+          <p className="flex flex-wrap gap-x-3">
+            <span>Built on QIE</span>
+            <QiePriceTag />
+          </p>
         </div>
       </div>
     </footer>

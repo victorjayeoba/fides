@@ -6,11 +6,12 @@ import { ArrowUpRight, Check, Loader2 } from "lucide-react";
 
 import { useTx } from "@/components/dashboard/tx-dialog";
 import { mono } from "@/components/dashboard/ui";
+import { useQiePrice } from "@/components/site/qie-price";
 import { buttonVariants } from "@/components/ui/button";
 import { CHAIN } from "@/lib/chain/config";
 import { actions, ensureAllowance, signCodeMessage } from "@/lib/chain/write";
 import { deriveCode, hashCode, newSalt } from "@/lib/code";
-import { duration, qie, qusdc, qusdcText } from "@/lib/format";
+import { duration, qie, qusdc, qusdcText, usd } from "@/lib/format";
 import type { Address, Hex, ListingView } from "@/lib/types";
 import { useBalances, usePoll } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,15 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
     shortfall && BigInt(balances!.qieWei) > 0n ? `/api/v1/quote/qie?amount6=${shortfall}` : null,
   ).data;
   const canSwap = !!quote && !!balances && BigInt(balances.qieWei) > BigInt(quote.maxQieWei);
+
+  // QIE Oracle price, to put dollars next to the fee and swap figures.
+  const qieUsd = useQiePrice(onQie)?.usd;
+  const feeNote = qieUsd ? (
+    <span className="block">
+      <span className={mono}>0.001</span> {CHAIN.native.symbol} ≈ {usd(0.001 * qieUsd, 1)} covers about five orders · 1{" "}
+      {CHAIN.native.symbol} = <span className={mono}>{usd(qieUsd, 4)}</span> (QIE Oracle)
+    </span>
+  ) : null;
 
   // S2: a new buyer with QUSDC but no QIE gets 0.01 QIE for fees from the relayer, once.
   const [drip, setDrip] = useState<{ state: "idle" | "sending" | "sent" } | { state: "failed"; error: string }>({
@@ -224,11 +234,15 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
       detail: !onQie ? undefined : checking ? (
         "Checking your wallet…"
       ) : fees ? (
-        <span className={mono}>{qie(balances!.qieWei)}</span>
+        <>
+          <span className={mono}>{qie(balances!.qieWei)}</span>
+          {feeNote}
+        </>
       ) : (
         <>
           You need about <span className={mono}>0.001</span> {CHAIN.native.symbol} for fees. You have{" "}
           <span className={mono}>{qie(balances!.qieWei)}</span>.
+          {feeNote}
           {drip.state === "sent" && <span className="block text-green">0.01 QIE sent for your fees.</span>}
           {drip.state === "failed" && (
             <span role="alert" className="block text-destructive">
@@ -264,7 +278,8 @@ export function Checkout({ listing, sellerName, feeBps }: { listing: ListingView
             <span className="block">
               Swap ≈ <span className={mono}>{qie(quote.qieWei)}</span> {CHAIN.native.symbol} (max{" "}
               <span className={mono}>{qie(quote.maxQieWei)}</span>) for the{" "}
-              <span className={mono}>{qusdc(shortfall!)}</span> QUSDC you&apos;re missing.
+              <span className={mono}>{qusdc(shortfall!)}</span> QUSDC you&apos;re missing
+              {qieUsd ? <> (≈ {usd((Number(BigInt(quote.qieWei) / 10n ** 12n) / 1e6) * qieUsd)} at the QIE Oracle price)</> : null}.
               {!canSwap && " You don't have that much QIE."}
             </span>
           )}
