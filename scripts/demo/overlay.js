@@ -1,7 +1,7 @@
 // Injected into the recorded pages (page.addInitScript). Draws the demo cursor, click ripple, caption and
 // full-screen title cards. State lives in sessionStorage so it survives navigations inside the site.
 // On the phone stage (stage.html) the caption goes into the side panel instead of the bottom pill.
-// Exposes window.__demo for record.ts. Adapted from Latera's scripts/demo/overlay.js.
+// Exposes window.__demo for record.ts.
 (() => {
   if (window.top !== window) return;
   const S = sessionStorage;

@@ -371,8 +371,6 @@ npx hardhat verify --network qie <address> <QUSDC> <treasury> 100
 
 Built in Lagos · November 2026 · by [Victor Jayeoba](https://www.victorjayeoba.me)
 
-UI kit adapted from my earlier project, Latera (Sept 2026).
-
 ## License
 
 [MIT](LICENSE) © 2026 Victor Jayeoba

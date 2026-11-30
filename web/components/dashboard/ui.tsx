@@ -3,7 +3,7 @@ import { ArrowUpRight, type LucideIcon } from "lucide-react";
 import { qusdc } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-// Small shared building blocks for Fides pages (Latera's dashboard atoms, Fides data).
+// Small shared building blocks for Fides pages.
 // No "use client": server pages import these constants too. Clipboard bits live in address-chip.tsx.
 
 export const mono = "font-mono tabular-nums";

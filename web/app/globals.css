@@ -6,7 +6,7 @@
    so shadcn components don't flip on a dark OS. */
 @custom-variant dark (&:is(.dark *));
 
-/* Latera palette (docs/UI.md §4): pure white, Ramp-style black and yellow, green as brand accent. */
+/* Fides palette: pure white, black and yellow buttons, green as brand accent. */
 :root {
   color-scheme: light;
   --radius: 0.5rem;
