@@ -68,10 +68,10 @@ export function SetupChecklist() {
       ),
     },
     {
-      title: "A free .qie name",
+      title: "A free QIE ID (.qie name)",
       done: s.name,
       detail: s.name ? seller.name : "Buyers trust a name more than an address, and your record follows it.",
-      action: s.name ? undefined : <Ext href="https://id.qie.digital">Get your name</Ext>,
+      action: s.name ? undefined : <Ext href="https://id.qie.digital">Get your QIE ID</Ext>,
     },
     {
       title: "QUSDC for your bond",

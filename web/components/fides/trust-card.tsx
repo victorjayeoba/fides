@@ -1,18 +1,39 @@
-import { ShieldCheck } from "lucide-react";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 
-import { Amount, ExplorerLink, label, mono } from "@/components/dashboard/ui";
+import { Amount, ExplorerLink, external, label, mono } from "@/components/dashboard/ui";
 import { ADDRESSES, explorerAddress } from "@/lib/chain/config";
 import { monthYear } from "@/lib/format";
 import type { SellerView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export const GET_QIE_ID = "https://id.qie.digital";
+
+/** "QIE ID: tunde.qie, registered on-chain ✓", linked to the QIE ID record store that holds the name.
+ *  Only a name that round-trips (address → name → same address, lib/names.ts) and whose record store we read
+ *  gets one. This is name ownership, not KYC: QIE has no public read for QIE ID verification yet. */
+export function QieIdBadge({ name, store, className }: { name: string | null; store?: string | null; className?: string }) {
+  if (!name || !store) return null;
+  return (
+    <ExplorerLink
+      href={explorerAddress(store)}
+      className={cn("inline-flex items-center gap-1.5 text-sm text-foreground", className)}
+    >
+      <BadgeCheck aria-hidden="true" strokeWidth={1.75} className="size-4 text-green" />
+      QIE ID: <span className={mono}>{name}</span>, registered on-chain ✓
+    </ExplorerLink>
+  );
+}
+
 /** The seller's bond and record: the most important element on a seller page (BUILD-PLAN §7.3). */
 export function TrustCard({
   seller,
+  nameStore,
   compact,
   className,
 }: {
-  seller: Pick<SellerView, "bond6" | "free6" | "since" | "delivered" | "claimed">;
+  seller: Pick<SellerView, "bond6" | "free6" | "since" | "delivered" | "claimed"> & { name?: string | null };
+  /** QIE ID record store holding seller.name (lib/names.ts nameStoreSafe). */
+  nameStore?: string | null;
   compact?: boolean;
   className?: string;
 }) {
@@ -51,6 +72,18 @@ export function TrustCard({
       ) : (
         <p className="mt-1 text-sm text-muted-foreground">
           This seller hasn&apos;t bonded yet. Orders open once they lock QUSDC behind their name.
+        </p>
+      )}
+
+      <QieIdBadge name={seller.name ?? null} store={nameStore} className="mt-3" />
+      {!compact && !seller.name && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Selling here?{" "}
+          <a href={GET_QIE_ID} target="_blank" rel="noreferrer" className={cn(external, "text-foreground underline")}>
+            Get your QIE ID
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+          , free in QIE Wallet, so buyers see a name instead of an address.
         </p>
       )}
 

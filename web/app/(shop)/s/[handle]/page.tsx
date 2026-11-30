@@ -11,6 +11,7 @@ import { ShareButtons } from "@/components/fides/share-buttons";
 import { TrustCard } from "@/components/fides/trust-card";
 import { buttonVariants } from "@/components/ui/button";
 import { ago, instagramUrl, qusdc, sellerLabel, shortAddress, whatsappUrl } from "@/lib/format";
+import { nameStoreSafe } from "@/lib/names";
 import { cn } from "@/lib/utils";
 
 import { loadSeller } from "./load";
@@ -75,6 +76,7 @@ export default async function SellerPage(props: PageProps<"/s/[handle]">) {
   const ig = instagramUrl(seller.profile.instagram);
   const about = [seller.profile.about, seller.profile.city].filter(Boolean).join(" · ");
   const path = `/s/${seller.name ?? seller.address}`;
+  const nameStore = seller.name ? await nameStoreSafe(seller.name) : null; // cached by the name lookup
 
   return (
     <div className="grid gap-8">
@@ -118,7 +120,7 @@ export default async function SellerPage(props: PageProps<"/s/[handle]">) {
         )}
       </header>
 
-      <TrustCard seller={seller} />
+      <TrustCard seller={seller} nameStore={nameStore} />
 
       <section aria-labelledby="listings-title" className="grid gap-4">
         <h2 id="listings-title" className="text-xl tracking-[-0.01em]">

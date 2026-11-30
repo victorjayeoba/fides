@@ -9,8 +9,11 @@ import { useDashboard } from "@/components/dashboard/seller-context";
 import { PageSkeleton, Tile, label, mono, panel } from "@/components/dashboard/ui";
 import { Countdown } from "@/components/fides/countdown";
 import { QrCode } from "@/components/fides/delivery-qr";
+import { GET_QIE_ID, QieIdBadge } from "@/components/fides/trust-card";
 import { buttonVariants } from "@/components/ui/button";
 import { SITE_URL, qusdc, qusdcText, sellerHandle, sellerLabel } from "@/lib/format";
+import type { Address } from "@/lib/types";
+import { usePoll } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
 type Item = { key: string; pip: string; title: React.ReactNode; detail?: React.ReactNode; href: string; action: string };
@@ -19,6 +22,8 @@ type Item = { key: string; pip: string; title: React.ReactNode; detail?: React.R
 export function Overview() {
   const { seller, listings, orders, address } = useDashboard();
   const { copied, copy } = useCopy();
+  // ponytail: polls with the page (10 s); the server caches names for 10 min, so it's a cheap hit
+  const qieId = usePoll<{ store: Address | null }>(seller?.name ? `/api/names?name=${seller.name}` : null);
   if (!seller || !listings || !orders) return <PageSkeleton />;
 
   const bond = BigInt(seller.bond6);
@@ -75,10 +80,10 @@ export function Overview() {
           {
             key: "name",
             pip: "bg-muted-foreground",
-            title: "Get your free .qie name",
-            detail: "Buyers trust tunde.qie more than 0x9f3a…8c21.",
-            href: "https://id.qie.digital",
-            action: "Get name",
+            title: "No QIE ID yet",
+            detail: "Free in QIE Wallet. Buyers trust tunde.qie more than 0x9f3a…8c21.",
+            href: GET_QIE_ID,
+            action: "Get your QIE ID",
           },
         ]
       : []),
@@ -88,7 +93,9 @@ export function Overview() {
     <div className="grid gap-6">
       <PageHeader
         title="Overview"
-        description={sellerLabel(seller.name, address)}
+        description={
+          qieId.data?.store ? <QieIdBadge name={seller.name} store={qieId.data.store} /> : sellerLabel(seller.name, address)
+        }
         actions={
           <Link href={path} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>
             View your page

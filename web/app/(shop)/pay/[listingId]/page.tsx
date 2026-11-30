@@ -11,6 +11,7 @@ import { TrustCard } from "@/components/fides/trust-card";
 import { buttonVariants } from "@/components/ui/button";
 import { getFeeBps, getListingView, getSellerView } from "@/lib/chain/read";
 import { duration, sellerHandle, sellerLabel } from "@/lib/format";
+import { nameStoreSafe } from "@/lib/names";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Checkout" };
@@ -48,6 +49,7 @@ export default async function PayPage(props: PageProps<"/pay/[listingId]">) {
   const name = sellerLabel(seller.name, seller.address);
   const sellerPath = `/s/${sellerHandle(seller.name, seller.address)}`;
   const bonded = BigInt(seller.bond6) > 0n;
+  const nameStore = seller.name ? await nameStoreSafe(seller.name) : null; // cached by the name lookup
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
@@ -68,7 +70,7 @@ export default async function PayPage(props: PageProps<"/pay/[listingId]">) {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">Delivered within {duration(listing.deliveryWindow)}</p>
         </div>
-        <TrustCard seller={seller} compact />
+        <TrustCard seller={seller} nameStore={nameStore} compact />
       </section>
 
       <section aria-labelledby="checkout-title" className="grid gap-4">

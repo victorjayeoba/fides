@@ -183,7 +183,7 @@ sequenceDiagram
 | **QIE Mainnet** (chain 1990) | Fides.sol lives here. Pages read it over QIE's JSON-RPC (`rpc1`, falling back to `rpc2` and `rpc3`). QIE has no Multicall3, so the contract has its own batch reads. |
 | **QUSDC** | Bonds, payments, claims and refunds are all QUSDC (6 decimals). No price oracle needed: everything is in the same dollar token. |
 | **QIE Wallet** | Connect and sign. The wallet picker collects EIP-6963 wallets and lists QIE Wallet (`me.qiewallet`) first, then MetaMask. |
-| **`.qie` names** | A seller's page is `/s/tunde.qie`. Names come from QIE's own MCP name service (`mcp.qie.digital`: `qie_resolve_name` / `qie_reverse_lookup`). A reverse name is shown only if it resolves back to the same address. |
+| **QIE ID** (`.qie` names) | A seller's page is `/s/tunde.qie`. Names come from QIE's own MCP name service (`mcp.qie.digital`: `qie_resolve_name` / `qie_reverse_lookup`), and a reverse name is shown only if it resolves back to the same address. Such a seller gets a **"QIE ID: tunde.qie, registered on-chain ✓"** badge linking to the QIE ID record store contract that holds the name; sellers without one get a **Get your QIE ID** link. This proves name ownership, not KYC: QIE ID verification is only shared through the partner KYC Share flow, and the partner trust-score API isn't live yet. |
 | **QIEDEX** | A buyer short of QUSDC but holding QIE gets **Swap QIE for QUSDC** at checkout: it buys **exactly the shortfall** (`swapETHForExactTokens`, 2 % slippage cap) and returns any unused QIE. |
 | **QIE coin** | Network fees. A brand-new wallet holding at least 1 QUSDC but no QIE can get 0.01 QIE once, from our relayer, to pay its first order's fees. |
 

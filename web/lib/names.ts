@@ -19,11 +19,11 @@ export function normalizeName(handle: string): string | null {
   return NAME_RE.test(s) ? s : null;
 }
 
-const cache = new Map<string, { value: string | null; until: number }>();
+const cache = new Map<string, { value: unknown; until: number }>();
 
-async function cached(key: string, load: () => Promise<string | null>): Promise<string | null> {
+async function cached<T>(key: string, load: () => Promise<T | null>): Promise<T | null> {
   const hit = cache.get(key);
-  if (hit && hit.until > Date.now()) return hit.value;
+  if (hit && hit.until > Date.now()) return hit.value as T | null;
   const value = await load(); // throws → nothing cached
   if (cache.size >= MAX_ENTRIES) cache.clear(); // ponytail: drop everything at the cap; an LRU if hit rate matters
   cache.set(key, { value, until: Date.now() + (value ? TTL_MS : MISS_TTL_MS) });
@@ -43,7 +43,10 @@ function localNames(): { byName: Map<string, Address>; byAddress: Map<string, st
   return { byName, byAddress };
 }
 
-type Structured = { status?: string; name?: unknown; address?: unknown };
+type Structured = { status?: string; name?: unknown; address?: unknown; contract?: unknown };
+
+/** A name's address and the QIE ID record store contract that holds it (null on the local chain). */
+export type NameRecord = { address: Address; store: Address | null };
 
 /** One MCP `tools/call`. The reply is plain JSON or an SSE stream of `data:` lines. */
 async function callTool(tool: string, args: Record<string, string>): Promise<Structured> {
@@ -77,17 +80,35 @@ async function callTool(tool: string, args: Record<string, string>): Promise<Str
   throw new Error("name service sent no result");
 }
 
-/** `tunde.qie` → address, or null if no such name. */
-export async function resolveName(handle: string): Promise<Address | null> {
+/** `tunde.qie` → its record, or null if no such name. */
+export async function resolveRecord(handle: string): Promise<NameRecord | null> {
   const name = normalizeName(handle);
   if (!name) return null;
   const local = localNames();
-  if (local) return local.byName.get(name) ?? null;
-  const value = await cached(`name:${name}`, async () => {
+  if (local) {
+    const address = local.byName.get(name);
+    return address ? { address, store: null } : null;
+  }
+  return cached(`name:${name}`, async () => {
     const sc = await callTool("qie_resolve_name", { name, network: "mainnet" });
-    return typeof sc.address === "string" && isAddress(sc.address) && sc.name === name ? getAddress(sc.address) : null;
+    if (typeof sc.address !== "string" || !isAddress(sc.address) || sc.name !== name) return null;
+    const store = typeof sc.contract === "string" && isAddress(sc.contract) ? (getAddress(sc.contract) as Address) : null;
+    return { address: getAddress(sc.address) as Address, store };
   });
-  return value as Address | null;
+}
+
+/** `tunde.qie` → address, or null if no such name. */
+export async function resolveName(handle: string): Promise<Address | null> {
+  return (await resolveRecord(handle))?.address ?? null;
+}
+
+/** The QIE ID record store holding this name, or null (unknown, local chain or service down). Never throws. */
+export async function nameStoreSafe(name: string): Promise<Address | null> {
+  try {
+    return (await resolveRecord(name))?.store ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Address → its verified `.qie` name, or null. The name must resolve back to the same address. */
