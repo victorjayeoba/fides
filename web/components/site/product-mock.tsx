@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ShieldCheck } from "lucide-react";
 
 import { TrustCard } from "@/components/fides/trust-card";
@@ -57,8 +58,15 @@ export function ProductMock() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {listings.map((l, i) => (
                   <div key={l.id} className={cn("rounded-xl border border-border p-3", i === 2 && "hidden sm:block")}>
-                    <div className="grid aspect-[4/3] place-items-center rounded-lg bg-muted text-[32px] text-muted-foreground">
-                      {l.title.charAt(0)}
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+                      <Image
+                        src={l.image}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
+                        className="object-cover"
+                        priority={i === 0}
+                      />
                     </div>
                     <p className="mt-2 truncate">{l.title}</p>
                     <p className={mono}>
@@ -73,7 +81,7 @@ export function ProductMock() {
 
             <div className="hidden content-start rounded-2xl bg-muted p-5 lg:grid">
               <p className="mb-3 text-[11px] tracking-[.07em] text-muted-foreground uppercase">Ada&apos;s order page</p>
-              <OrderCard />
+              <OrderCard className="min-w-0" />
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Check, Link2, Pencil, Plus, Tag } from "lucide-react";
 
@@ -10,6 +11,7 @@ import { useDashboard } from "@/components/dashboard/seller-context";
 import { useTx } from "@/components/dashboard/tx-dialog";
 import { Amount, EmptyState, Skeleton, field, mono } from "@/components/dashboard/ui";
 import { ListingImage } from "@/components/fides/listing-image";
+import { PRODUCT_PHOTOS } from "@/components/site/fragments/illustration";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { actions } from "@/lib/chain/write";
@@ -146,10 +148,51 @@ function NewListingDialog({ open, onClose, onCreated }: { open: boolean; onClose
               <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" className={cn(field, mono)} placeholder="40.00" />
             </label>
             <WindowPicker onChange={setWindow} />
-            <label className="grid gap-1 text-sm">
-              Image URL (optional)
-              <input value={media} onChange={(e) => setMedia(e.target.value)} inputMode="url" className={field} placeholder="https://…" />
-            </label>
+            <div className="grid gap-2">
+              <label className="grid gap-1 text-sm">
+                Image URL (optional)
+                <input
+                  value={media}
+                  onChange={(e) => setMedia(e.target.value)}
+                  inputMode="url"
+                  className={field}
+                  placeholder="https://…"
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">or pick a sample photo</p>
+              <div className="flex flex-wrap gap-2">
+                {PRODUCT_PHOTOS.map((photo) => {
+                  // Absolute URL: other apps read the image straight from the chain.
+                  const url = `${SITE_URL}/products/${photo.file}`;
+                  const picked = media.trim() === url;
+                  return (
+                    <button
+                      key={photo.file}
+                      type="button"
+                      aria-label={`Use sample photo: ${photo.label}`}
+                      aria-pressed={picked}
+                      onClick={() => setMedia(url)}
+                      className={cn(
+                        "size-12 shrink-0 overflow-hidden rounded-md border-2 transition-colors",
+                        picked ? "border-foreground" : "border-transparent hover:border-border",
+                      )}
+                    >
+                      <Image src={`/products/${photo.file}`} alt="" width={96} height={72} className="size-full object-cover" />
+                    </button>
+                  );
+                })}
+              </div>
+              {media.trim() && (
+                <ListingImage
+                  listing={{
+                    // Our own sample photos preview from this origin (SITE_URL may be another host in development).
+                    media: media.trim().startsWith(`${SITE_URL}/products/`) ? media.trim().slice(SITE_URL.length) : media.trim(),
+                    title: title.trim() || "Listing photo preview",
+                  }}
+                  className="w-40"
+                />
+              )}
+            </div>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}

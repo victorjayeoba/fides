@@ -10,6 +10,7 @@ import { Amount, mono, panel } from "@/components/dashboard/ui";
 import { codeKey } from "@/components/fides/checkout";
 import { Countdown, Deadline, useNow } from "@/components/fides/countdown";
 import { QrCode } from "@/components/fides/delivery-qr";
+import { ListingImage } from "@/components/fides/listing-image";
 import { OrderTimeline } from "@/components/fides/order-timeline";
 import { StatusBadge } from "@/components/fides/order-status";
 import { buttonVariants } from "@/components/ui/button";
@@ -354,7 +355,16 @@ export function RiderPanel({ order, code, refresh }: { order: OrderView; code: H
 // ── page ──────────────────────────────────────────────────────────────────────────────────────────
 
 /** Everything on /o/[id] that depends on the viewer: live status, buyer / seller / rider panels. */
-export function OrderPage({ initial, whatsapp }: { initial: OrderView; whatsapp: string | null }) {
+export function OrderPage({
+  initial,
+  whatsapp,
+  media,
+}: {
+  initial: OrderView;
+  whatsapp: string | null;
+  /** The listing's photo, if it has one. */
+  media: string | null;
+}) {
   const router = useRouter();
   const wallet = useWallet();
   const hash = useHash();
@@ -387,7 +397,10 @@ export function OrderPage({ initial, whatsapp }: { initial: OrderView; whatsapp:
           <h1 className="text-[28px] leading-tight tracking-[-0.02em]">Order #{order.id}</h1>
           <StatusBadge status={order.status} testId="order-status" />
         </div>
-        <p className="text-lg">{order.title}</p>
+        <div className="flex items-center gap-3">
+          <ListingImage listing={{ media, title: order.title }} className="w-20 shrink-0 rounded-md sm:w-24" />
+          <p className="min-w-0 text-lg">{order.title}</p>
+        </div>
         <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
           <Amount value6={order.amount6} className="text-foreground" />
           <span aria-hidden="true">·</span>

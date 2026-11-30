@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Ban, Check, CheckCheck, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { motion, type Variants } from "motion/react";
 
 import { order, tunde } from "@/components/site/fragments/illustration";
@@ -69,8 +70,17 @@ function CoveredCard() {
         </span>
         <span className={cn(mono, "text-xs text-muted-foreground")}>Order #{order.id}</span>
       </div>
-      <p className="mt-4 text-[15px]">{order.title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <div className="mt-4 flex items-center gap-3">
+        <Image
+          src={order.image}
+          alt=""
+          width={128}
+          height={96}
+          className="h-12 w-16 shrink-0 rounded-md object-cover"
+        />
+        <p className="min-w-0 text-[15px]">{order.title}</p>
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">
         <span className={cn(mono, "text-foreground")}>40.00 QUSDC</span> of {tunde.name}&apos;s bond is locked for you
         until it&apos;s delivered.
       </p>
@@ -116,7 +126,16 @@ export function Problem() {
               viewport={{ once: true, amount: 0.3 }}
               className="grid gap-3 text-[13px]"
             >
-              <motion.div variants={drift(-20, -10, -3)}>
+              <motion.div variants={drift(-20, -10, -3)} className="grid gap-2">
+                <div className={cn(paper, "w-[150px] overflow-hidden rounded-bl-md p-1")}>
+                  <Image
+                    src="/products/sneakers-canvas.jpg"
+                    alt=""
+                    width={300}
+                    height={225}
+                    className="aspect-[4/3] w-full rounded-xl object-cover"
+                  />
+                </div>
                 <Bubble time="14:52">Last pair in your size. Send to this account and I ship today</Bubble>
               </motion.div>
               <motion.div variants={drift(24, -6, 3)}>

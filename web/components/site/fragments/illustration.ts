@@ -12,18 +12,31 @@ export const tunde = {
   since: 1_788_220_800, // Sep 2026
   delivered: 48,
   claimed: 0,
-  about: "Sneakers, sizes 38–46. Lagos.",
+  about: "Sneakers, bags and ankara. Lagos.",
 };
 
+/** Sample product photos in public/products (Unsplash License, see CREDITS.md there). */
+export const PRODUCT_PHOTOS = [
+  { file: "sneakers-white.jpg", label: "White sneakers" },
+  { file: "sneakers-canvas.jpg", label: "Canvas sneakers" },
+  { file: "leather-handbag.jpg", label: "Leather handbag" },
+  { file: "sandals.jpg", label: "Sandals" },
+  { file: "ankara-two-piece.jpg", label: "Ankara two-piece" },
+  { file: "beaded-kente-bag.jpg", label: "Beaded kente bag" },
+  { file: "ankara-dress.jpg", label: "Ankara dress" },
+  { file: "ankara-fabric.jpg", label: "Ankara fabric" },
+] as const;
+
 export const listings = [
-  { id: 7, title: "Air Max 90, size 42", price6: "40000000", window: 7 * 86_400 },
-  { id: 8, title: "Jordan 1 Low, size 44", price6: "55000000", window: 7 * 86_400 },
-  { id: 9, title: "Cleaning kit", price6: "8000000", window: 3 * 86_400 },
+  { id: 7, title: "Air Max 90, size 42", price6: "40000000", window: 7 * 86_400, image: "/products/sneakers-white.jpg" },
+  { id: 8, title: "Ankara two-piece", price6: "55000000", window: 7 * 86_400, image: "/products/ankara-two-piece.jpg" },
+  { id: 9, title: "Beaded kente bag", price6: "18000000", window: 3 * 86_400, image: "/products/beaded-kente-bag.jpg" },
 ];
 
 export const order = {
   id: 12,
   title: "Air Max 90, size 42",
+  image: "/products/sneakers-white.jpg",
   amount6: "40000000",
   fee6: "400000",
   /** Seconds left in the illustration's countdown. */

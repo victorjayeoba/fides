@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowRight, Check, Lock, ScanLine, Undo2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -15,6 +16,16 @@ function Row({ amount, to, muted }: { amount: string; to: string; muted?: boolea
         <ArrowRight aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
         {to}
       </span>
+    </div>
+  );
+}
+
+/** The order's product: photo and title. */
+function Item() {
+  return (
+    <div className="mt-3 flex items-center gap-3 rounded-lg bg-muted p-2 pr-3">
+      <Image src={order.image} alt="" width={112} height={84} className="h-[42px] w-14 shrink-0 rounded-md object-cover" />
+      <span className="min-w-0 truncate text-sm">{order.title}</span>
     </div>
   );
 }
@@ -55,7 +66,8 @@ export function PayCard({ className }: { className?: string }) {
         <span className="text-[15px]">Pay 40.00 QUSDC</span>
         <span className={cn(mono, "text-xs text-muted-foreground")}>Order #{order.id}</span>
       </div>
-      <div className="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
+      <Item />
+      <div className="mt-3 divide-y divide-border rounded-lg border border-border text-sm">
         <Row amount="39.60" to="Tunde, now" />
         <Row amount="0.40" to="Fides fee" muted />
       </div>
@@ -104,6 +116,7 @@ export function ClaimCard({ className }: { className?: string }) {
         <span className="text-[15px]">Deadline passed</span>
         <span className="inline-flex h-6 items-center rounded-full bg-yellow/40 px-2.5 text-xs">Claimable</span>
       </div>
+      <Item />
       <p className="mt-2 text-sm text-muted-foreground">No delivery code was scanned for order #{order.id}.</p>
       <div className="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
         <Row amount="40.00" to="Ada, from the bond" />

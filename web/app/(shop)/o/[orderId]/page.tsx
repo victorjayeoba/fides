@@ -6,7 +6,7 @@ import { AlertTriangle, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/ui";
 import { OrderPage } from "@/components/fides/order-page";
 import { buttonVariants } from "@/components/ui/button";
-import { getOrderView, getSellerView } from "@/lib/chain/read";
+import { getListingView, getOrderView, getSellerView } from "@/lib/chain/read";
 import type { OrderView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -33,10 +33,13 @@ export default async function Order(props: PageProps<"/o/[orderId]">) {
   );
   if (!Number.isInteger(id) || id <= 0) return missing;
 
-  let data: { order: OrderView; whatsapp: string | null } | null | "error" = null;
+  let data: { order: OrderView; whatsapp: string | null; media: string | null } | null | "error" = null;
   try {
     const order = await getOrderView(id);
-    if (order) data = { order, whatsapp: (await getSellerView(order.seller)).profile.whatsapp ?? null };
+    if (order) {
+      const [seller, listing] = await Promise.all([getSellerView(order.seller), getListingView(order.listingId)]);
+      data = { order, whatsapp: seller.profile.whatsapp ?? null, media: listing?.media ?? null };
+    }
   } catch (error) {
     console.error("[order]", error instanceof Error ? error.message : error);
     data = "error";
@@ -51,5 +54,5 @@ export default async function Order(props: PageProps<"/o/[orderId]">) {
         className="mt-10"
       />
     );
-  return <OrderPage initial={data.order} whatsapp={data.whatsapp} />;
+  return <OrderPage initial={data.order} whatsapp={data.whatsapp} media={data.media} />;
 }
