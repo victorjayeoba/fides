@@ -6,7 +6,7 @@
 |---|---|
 | Live app | https://usefides.vercel.app |
 | Contract (QIE mainnet, source verified) | [`0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa`](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa#code) |
-| Demo video | VIDEO_URL_TBD |
+| Demo video | https://youtu.be/POQzrBWbu9o |
 | Live traction (on-chain, team wallets shown separately) | https://usefides.vercel.app/traction |
 | How it works, in depth | [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) |
 | Track | Commerce & Real World · solo student |

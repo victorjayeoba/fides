@@ -17,9 +17,33 @@ Built for **QIE Mainnet Hackathon 3.0**
 [![Coverage](https://img.shields.io/badge/Fides.sol%20coverage-100%25%20lines-0B7A48?style=flat-square)](contracts/test)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0C0A08?style=flat-square)](LICENSE)
 
-**[▶ Open the live app](https://usefides.vercel.app)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)** · **[🎬 Demo video](VIDEO_URL_TBD)** · **[🔌 Trust API](#-a-trust-api-for-other-apps)**
+**[▶ Open the live app](https://usefides.vercel.app)** · **[📜 Contract on QIE](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa)** · **[🎬 Demo video](https://youtu.be/POQzrBWbu9o)** · **[📊 Live traction](https://usefides.vercel.app/traction)** · **[🧑‍⚖️ Judge guide](JUDGE.md)**
 
 </div>
+
+---
+
+<div align="center">
+
+### 🎬 Watch the 2-minute demo, recorded live on QIE mainnet
+
+<a href="https://youtu.be/POQzrBWbu9o"><img src="https://img.youtube.com/vi/POQzrBWbu9o/maxresdefault.jpg" width="880" alt="Fides demo video: a seller bonds, a buyer pays, a rider confirms with a phone camera, and a missed delivery is claimed back, all on QIE mainnet" /></a>
+
+<sub>Click to play on YouTube · a seller bonds → a buyer pays on her phone → a rider confirms with just a camera → a late order is claimed back from the bond</sub>
+
+</div>
+
+## Why Fides stands out
+
+| | |
+|---|---|
+| 🏗️ **QIE's roadmap, shipped and pushed further** | QIE lists **Trust Bonds** as "planned and not live yet". Fides is a working version on mainnet, and its bond **pays the buyer back** instead of only signalling trust. |
+| ⛓️ **Live on mainnet, verified** | [`0xa8F0…4eaa`](https://mainnet.qie.digital/address/0xa8F016d97E95e6fF9493Ab23809326a2dDe84eaa#code): source verified on the QIE explorer, with real bonds, orders, deliveries and claims on chain. |
+| 🛡️ **Safety you can check** | No owner, no admin keys, no upgrades. **45 tests**, including a **400-step random invariant walk** proving open orders can never exceed the bond, and 100 % line coverage. An independent security review: every finding fixed before deploy ([SECURITY.md](SECURITY.md)). |
+| 📱 **No-wallet rider** | The rider confirms delivery with a normal phone camera. No wallet, no app; our relayer pays the gas. |
+| 🧩 **Deep QIE integration** | **QUSDC** · **QIE Wallet** · **QIE ID** (.qie names) · **QIEDEX** (swap the exact shortfall at checkout) · **QIE Oracle** (live QIE/USD) |
+| 📊 **Honest traction** | A [public traction page](https://usefides.vercel.app/traction) reads every number from the contract and shows our own team wallets separately. |
+| 💼 **Clear business model** | A fixed **1 % fee per order**, written into the contract and capped at 2 %. An open trust API lets any marketplace check a seller. |
 
 ---
 
